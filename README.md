@@ -3,15 +3,15 @@
 [![CI](https://github.com/fdlm233/llama-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/fdlm233/llama-dashboard/actions/workflows/ci.yml)
 
 LlamaDashboard 是跑在推理节点本机的监控与启动配置控制面,服务 llama.cpp 与 Strata 引擎。
-一个 Java 17 jar,零第三方依赖,仅支持 Linux(读 /proc 与 systemd --user)。
+一个 Java 17 jar,零第三方依赖,Linux 与 Windows 都能跑。
 
 它做四件事:看实时状态;切换模型档位并启停服务;在线改启动参数,写盘前先算显存预算;
 把模型 API 同源代理出去,让手机只需要一个入口。改参数只写变化的 flag,写盘前备份,
 预估超预算时给出 OOM 警告。它不做集群管理,也不做跨节点调度。
 
-*A single-jar, zero-dependency control plane for llama.cpp/Strata on one Linux node:
-live monitoring, profile switching, VRAM-budgeted launch-config edits with diff-only
-writes and backups.*
+*A single-jar, zero-dependency control plane for llama.cpp/Strata on one Linux or
+Windows node: live monitoring, profile switching, VRAM-budgeted launch-config edits
+with diff-only writes and backups.*
 
 ## 截图
 
@@ -33,7 +33,7 @@ Strata 引擎自带控制台经 `/strata/` 同源代理打开,地址栏仍是看
   状态接口与历史曲线共用同一次采样,历史保留 150 个点。数据只来自所选档位的端点;
   端点不可达时显示离线,不回退到其他端口。
 - 档位:`monitor-config.json` 定义每个档位的 url、模型、日志、启动器,按 mtime 热重载。
-  网页切换档位、启停服务(systemd --user)。
+  网页切换档位、启停服务:Linux 走 systemd --user,Windows 走 PowerShell 进程表加 taskkill。
 - 启动配置:总览展示进程命令行、GGUF 元数据、/metrics 实测 KV。改参前给显存预估:
   在线以实测占用为基准,只换算 KV 的变化量;离线按权重(乘 GPU 层比)、KV、CUDA 上下文、
   计算缓冲四项求和,并标明偏保守。预估超过总量减 128MiB 时提示很可能 OOM。
@@ -48,7 +48,8 @@ Strata 引擎自带控制台经 `/strata/` 同源代理打开,地址栏仍是看
 
 ## 快速上手
 
-需要 JDK 17+、Linux、python3(启动器用它解析 override)。没有显卡时用演示模式。
+需要 JDK 17+ 与 python3(启动器用它解析 override),Linux 与 Windows 均支持。
+没有显卡时用演示模式。
 
 ```bash
 bash build.sh                          # 构建 build/llama-dashboard.jar
@@ -61,6 +62,11 @@ java -jar build/llama-dashboard.jar    # 首次运行自动生成 config.json �
 打开 `http://127.0.0.1:8090`,控制令牌在工作目录 `control-token.txt`。
 没有显卡或模型:`DEMO_MODE=1 java -jar build/llama-dashboard.jar`,
 把 ctx 改到 131072 可以看到预算闸门报警。
+
+平台差异:Linux 经 systemd --user 启停、读 /proc 取进程命令行;Windows 经
+PowerShell 进程表定位 llama-server.exe、taskkill 停止、pythonw 拉起启动器,
+内存与 CPU 走 JVM MXBean。Windows 没有 /proc,启动配置面板的 llama 生效命令行
+一览为空,Strata 档参数仍从 launch json 读;其余功能两平台同口径。
 
 - 配置解析顺序(环境变量 > config.json > 默认值,首次运行自动探测生成):
   [docs/configuration.md](docs/configuration.md)
@@ -107,8 +113,8 @@ CI 在无 GPU 的 runner 上跑这两层,契约层对着演示实例跑。
 浏览器(手机或桌面) ── HTTP ──> LlamaDashboard(单 jar, 零依赖)
                               ├─ LiveView 单采样器(2s) → Snapshot → HistoryStore(150 点)
                               ├─ Profiles 档位注册表(mtime 热重载)
-                              ├─ LaunchProbe: /proc + GGUF 头 + /metrics → 预算/差量改写
-                              ├─ 控制面: X-Control-Token + 忙锁 + systemctl --user
+                              ├─ LaunchProbe: 进程命令行 + GGUF 头 + /metrics → 预算/差量改写
+                              ├─ 控制面: X-Control-Token + 忙锁 + systemd --user / taskkill
                               └─ 同源代理 → llama-server / Strata 引擎
 ```
 

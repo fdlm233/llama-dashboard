@@ -15,7 +15,7 @@
 | dashboard_port | DASHBOARD_PORT | 8090 |
 | dashboard_bind | DASHBOARD_BIND | 127.0.0.1(逗号分隔可多地址) |
 | serve_https_port | SERVE_HTTPS_PORT | 8443 |
-| llama_service | LLAMA_SERVICE | llama-server(systemd --user 单元名) |
+| llama_service | LLAMA_SERVICE | llama-server(systemd --user 单元名,仅 Linux;Windows 直管进程不用此键) |
 | monitor_config | MONITOR_CONFIG | ~/.config/llama-dashboard/monitor-config.json |
 | selection_file | LLAMA_SELECTION_FILE | profile-selection.txt(工作目录相对) |
 | control_token_file | CONTROL_TOKEN_FILE | control-token.txt(工作目录相对) |
