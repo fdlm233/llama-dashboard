@@ -8,6 +8,12 @@ VRAM-budgeted launch-config editing, measured-baseline estimation, diff-only wri
 零第三方依赖,Java 17+ 单 jar,手机浏览器优先。监控、档位切换、启停控制、
 启动参数在线改写 + 显存预算闸门、同源模型代理,一个进程全包。
 
+## 截图
+
+手机经 Tailscale Serve 访问真实节点(改 22G 2080 Ti + Strata 256K 档):
+
+![手机端总览](docs/screenshots/overview.jpg)
+
 ## 功能
 
 - **实时看板**:显存/温度/功耗/吞吐/上下文占用,单采样器 2s 刷新,历史环形缓冲;
@@ -22,6 +28,7 @@ VRAM-budgeted launch-config editing, measured-baseline estimation, diff-only wri
   - **差量改写**:只写真正变化的 flag,noop 不写盘;写盘必带时间戳备份,
     临时文件 + 原子 move;白名单 + 值域校验,未知 flag 一律 400。
 - **同源模型代理**:`/v1/`、`/health`、`/metrics` 等透传到当前档位,
+  Strata 控制台经 `/strata/` 前缀代理(相对路径资源剥前缀转发),
   手机/外网经 Tailscale Serve 一个入口全搞定。
 - **安全模型**:写操作全部要 `X-Control-Token`;令牌首次运行自动生成(600 权限);
   默认只绑 127.0.0.1,局域网/Tailscale 暴露由配置显式开启。
@@ -64,7 +71,7 @@ WantedBy=default.target
 ## 验证
 
 ```bash
-python3 test_api_contract.py   # 36 条 HTTP 契约(需服务在跑;模型离线时差分自洽条跳过)
+python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线时相关条自动跳过)
 ```
 
 契约锁死:字段/类型/范围、防静默回退(数据必须来自所选端点)、单采样器语义、

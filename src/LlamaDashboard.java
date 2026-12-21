@@ -90,6 +90,7 @@ public class LlamaDashboard {
         server.createContext("/api/launch/estimate", LlamaDashboard::handleLaunchEstimate);
         server.createContext("/api/launch-config", LlamaDashboard::handleLaunchConfig);
 
+        server.createContext("/strata", LlamaDashboard::handleStrataConsole);
         server.createContext("/v1/", LlamaDashboard::handleModelProxy);
         server.createContext("/health", LlamaDashboard::handleModelProxy);
         server.createContext("/props", LlamaDashboard::handleModelProxy);
@@ -584,9 +585,31 @@ public class LlamaDashboard {
     // ==================== 模型 API 代理 ====================
 
     private static void handleModelProxy(HttpExchange exchange) throws IOException {
+        proxyToModel(exchange, exchange.getRequestURI().toString());
+    }
+
+    /**
+     * Strata 控制台同源前缀代理：控制台资源与 API 全是相对路径，
+     * 剥掉 /strata 前缀转发后相对引用自然落在前缀下，局域网/tailnet 同一入口。
+     */
+    private static void handleStrataConsole(HttpExchange exchange) throws IOException {
+        String path = exchange.getRequestURI().toString();
+        if (path.equals("/strata")) {
+            exchange.getResponseHeaders().set("Location", "/strata/");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+            return;
+        }
+        if (!path.startsWith("/strata/")) {
+            sendJson(exchange, 404, "{\"error\":\"not_found\"}");
+            return;
+        }
+        proxyToModel(exchange, path.substring("/strata".length()));
+    }
+
+    private static void proxyToModel(HttpExchange exchange, String path) throws IOException {
         long start = System.currentTimeMillis();
         String method = exchange.getRequestMethod();
-        String path = exchange.getRequestURI().toString();
         String base = Profiles.currentBase();
         if (base == null || base.isBlank()) {
             sendJson(exchange, 503, "{\"error\":\"no_model_base\",\"message\":\"当前档位没有配置模型 url\"}");

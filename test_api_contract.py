@@ -420,11 +420,31 @@ def test_launch_config_noop_does_not_write():
 
 
 def test_strata_unsafe_flag_rejected():
+    profiles = get_json("/api/profiles")["profiles"]
+    if not any(p["name"] == "qwen4-strata" for p in profiles):
+        return "无 qwen4-strata 档位，跳过"
     status, body = request("/api/launch-config", method="POST",
                            payload={"profile": "qwen4-strata",
                                     "updates": {"--expert-cache": "auto"}}, token=TOKEN)
     assert status == 400, (status, body[:160])
     assert json.loads(body)["code"] == "invalid_flag", body
+
+
+def test_strata_console_prefix_boundary():
+    status, body = request("/strata-bogus", token=TOKEN)
+    assert status == 404, (status, body[:160])
+
+
+def test_strata_console_same_origin_proxy():
+    status, body = request("/api/launch", token=TOKEN)
+    snap = json.loads(body)
+    if status != 200 or not snap.get("online") or snap.get("engine") != "strata":
+        return "strata 未在线，跳过控制台代理"
+    status, body = request("/strata/", token=TOKEN)
+    assert status == 200, (status, body[:160])
+    assert "Strata" in body, body[:200]
+    status, body = request("/strata/web/tokens.css", token=TOKEN)
+    assert status == 200, (status, body[:160])
 
 
 if __name__ == "__main__":
@@ -465,6 +485,8 @@ if __name__ == "__main__":
         ("launch-config 超范围 400", test_launch_config_rejects_out_of_range),
         ("launch-config noop 不写盘", test_launch_config_noop_does_not_write),
         ("strata 不安全 flag 拒写", test_strata_unsafe_flag_rejected),
+        ("strata 控制台前缀边界 404", test_strata_console_prefix_boundary),
+        ("strata 控制台同源代理", test_strata_console_same_origin_proxy),
     ]
     print("== test_api_contract ==")
     for name, fn in tests:

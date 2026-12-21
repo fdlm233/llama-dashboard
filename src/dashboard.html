@@ -10,6 +10,11 @@
             box-sizing: border-box;
         }
 
+        /* 作者样式的 display 会盖过 UA 的 [hidden] 规则，hidden 切换必须显式赢 */
+        [hidden] {
+            display: none !important;
+        }
+
         :root {
             --ink: #0f172a;
             --sub: #64748b;
@@ -897,7 +902,7 @@
                 const isStrata = data.online && data.model && data.model.indexOf('qwen4-35b-a3b') === 0;
                 link.hidden = !isStrata;
                 if (isStrata) {
-                    link.href = location.protocol + '//' + (location.hostname || '127.0.0.1') + ':8080/#monitor';
+                    link.href = location.origin + '/strata/#monitor';
                 }
             }
         }
@@ -1105,6 +1110,9 @@
                 await reloadLaunch();
             } catch (error) {
                 byId('launchStatus').textContent = '读取失败：' + error.message;
+                byId('launchFormLlama').hidden = true;
+                byId('launchFormStrata').hidden = true;
+                byId('launchOverview').innerHTML = '';
             }
         }
 
@@ -1235,6 +1243,10 @@
         }
 
         async function saveLaunch(restart) {
+            if (!launchSnap) {
+                byId('launchStatus').textContent = '快照未读取成功，不能保存';
+                return;
+            }
             const updates = launchUpdates();
             if (!Object.keys(updates).length) {
                 byId('launchStatus').textContent = '参数与当前一致，未做改动';

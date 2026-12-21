@@ -72,6 +72,7 @@ total = 权重×clamp(ngl,0,block_count)/block_count + KV + CUDA_CONTEXT_MIB(320
 
 ## 6. 验证
 
-- `python3 test_api_contract.py`:36 条(含 launch/estimate/launch-config 9 条)。
+- `python3 test_api_contract.py`:38 条(含 launch/estimate/launch-config 9 条、
+  Strata 控制台同源代理 2 条)。
 - `LLAMA_SERVE_DRYRUN=1 bash ~/bin/llama-serve.sh`:打印最终命令不拉起模型,
   用于确认 override 追加位置与 last-wins。
