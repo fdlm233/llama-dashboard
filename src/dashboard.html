@@ -911,7 +911,8 @@
 
             const link = byId('strataLink');
             if (link) {
-                const isStrata = data.online && data.model && data.model.indexOf('qwen4-35b-a3b') === 0;
+                // 与后端 isStrata 同口径：档位名含 strata；recognized 保证跑着的确实是该档模型
+                const isStrata = data.online && data.recognized && /strata/i.test(data.profile || '');
                 link.hidden = !isStrata;
                 if (isStrata) {
                     link.href = location.origin + '/strata/#monitor';
