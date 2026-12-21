@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Llama 看板</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --ink: #0f172a;
+            --sub: #64748b;
+            --muted: #94a3b8;
+            --line: #e6eaf0;
+            --green: #10b981;
+            --teal: #0d9488;
+            --violet: #8b5cf6;
+            --blue: #3b82f6;
+            --amber: #f59e0b;
+            --cyan: #06b6d4;
+            --red: #dc2626;
+        }
+
+        body {
+            margin: 0;
+            padding: 14px;
+            background: #eef1f5;
+            color: var(--ink);
+            font-family: 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+            font-size: 14px;
+        }
+
+        main {
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+        }
+
+        .label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            color: var(--sub);
+            text-transform: uppercase;
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ---------- 顶栏 ---------- */
+        header.card {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+            margin-right: auto;
+        }
+
+        select, input[type=text], input[type=password] {
+            font: inherit;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            color: var(--ink);
+        }
+
+        #profileSelect {
+            max-width: 220px;
+        }
+
+        .pill {
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: var(--sub);
+        }
+
+        .pill.on { background: #dcfce7; color: #15803d; }
+        .pill.off { background: #fee2e2; color: #b91c1c; }
+        .pill.gen { background: #dbeafe; color: #1d4ed8; }
+
+        .iconBtn {
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            border-radius: 9px;
+            padding: 6px 11px;
+            font-size: 15px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        #modelLabel {
+            font-weight: 700;
+        }
+
+        #profileHint {
+            width: 100%;
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+        #profileHint.mismatch {
+            color: #b45309;
+            font-weight: 700;
+        }
+
+        /* ---------- 仪表盘 ---------- */
+        .gauges {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+        }
+
+        .gauge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .gauge svg {
+            width: 100%;
+            max-width: 230px;
+            height: auto;
+        }
+
+        .gauge .caption {
+            font-size: 13px;
+            color: var(--sub);
+        }
+
+        /* ---------- 指标卡 ---------- */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 12px 14px;
+        }
+
+        .metric .value {
+            font-size: 26px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .metric .unit {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--sub);
+            margin-left: 3px;
+        }
+
+        .metric .spark {
+            width: 100%;
+            height: 28px;
+            margin-top: 4px;
+        }
+
+        /* ---------- 请求与日志 ---------- */
+        .lower {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th {
+            text-align: left;
+            color: var(--sub);
+            font-weight: 700;
+            padding: 7px 6px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        td {
+            padding: 7px 6px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        td.r, th.r {
+            text-align: right;
+        }
+
+        .tag {
+            border-radius: 999px;
+            padding: 1px 8px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .tag.done { background: #dcfce7; color: #15803d; }
+        .tag.error { background: #fee2e2; color: #b91c1c; }
+        .tag.cancelled { background: #fef3c7; color: #a16207; }
+
+        .logBody {
+            display: none;
+            margin-top: 10px;
+            max-height: 300px;
+            overflow: auto;
+            background: #f8fafc;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px;
+            font-family: 'Cascadia Mono', Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.55;
+            color: #475569;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .logBody.open { display: block; }
+
+        /* ---------- 命令行 ---------- */
+        .cmdline {
+            display: flex;
+            gap: 8px;
+        }
+
+        .cmdline input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        button.primary {
+            background: var(--blue);
+            border-color: var(--blue);
+            color: #fff;
+        }
+
+        button {
+            font: inherit;
+            padding: 7px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: #fff;
+            color: #334155;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #controlMessage {
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+        #controlMessage.bad {
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        /* ---------- 抽屉 ---------- */
+        #drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: min(340px, 92vw);
+            height: 100%;
+            background: #fff;
+            border-left: 1px solid var(--line);
+            box-shadow: -12px 0 30px rgba(15, 23, 42, .12);
+            transform: translateX(100%);
+            transition: transform .22s ease;
+            padding: 18px;
+            overflow-y: auto;
+            z-index: 20;
+        }
+
+        #drawer.open {
+            transform: translateX(0);
+        }
+
+        #drawer h2 {
+            margin: 0 0 12px;
+            font-size: 15px;
+        }
+
+        #drawer .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        #drawer dl {
+            margin: 0;
+            font-size: 12px;
+        }
+
+        #drawer dt {
+            font-weight: 700;
+            color: var(--sub);
+            margin-top: 8px;
+        }
+
+        #drawer dd {
+            margin: 2px 0 0;
+            color: #334155;
+        }
+
+        #scrim {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .28);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .22s ease;
+            z-index: 19;
+        }
+
+        #scrim.on {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ---------- 启动配置弹窗 ---------- */
+        #launchScrim {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .38);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s ease;
+            z-index: 29;
+        }
+
+        #launchScrim.on {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #launchModal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(620px, 94vw);
+            max-height: 90vh;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 18px;
+            z-index: 30;
+            display: none;
+            box-shadow: 0 18px 50px rgba(15, 23, 42, .25);
+        }
+
+        #launchModal.open { display: block; }
+
+        #launchModal h2 {
+            margin: 0 0 10px;
+            font-size: 15px;
+        }
+
+        #launchOverview {
+            margin: 6px 0 14px;
+            font-size: 12px;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3px 12px;
+        }
+
+        #launchOverview dt {
+            color: var(--sub);
+            font-weight: 700;
+        }
+
+        #launchOverview dd {
+            margin: 0;
+            color: #334155;
+            word-break: break-all;
+        }
+
+        .launchForm {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 12px;
+            margin: 6px 0 12px;
+        }
+
+        .launchForm label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--sub);
+            font-weight: 700;
+        }
+
+        .launchEstimate {
+            font-size: 12px;
+            color: var(--sub);
+            margin-bottom: 12px;
+        }
+
+        .launchEstimate.risk {
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        .launchActions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .launchActions span {
+            flex: 1;
+            font-size: 12px;
+            color: var(--sub);
+        }
+
+        @media (min-width: 560px) {
+            .cards {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 900px) {
+            .lower {
+                grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+                align-items: start;
+            }
+
+            .cards {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <header class="card">
+            <h1>Llama 看板</h1>
+            <select id="profileSelect" aria-label="模型档位">
+                <option>读取中…</option>
+            </select>
+            <span id="modelLabel" class="num">—</span>
+            <span id="statusPill" class="pill">连接中</span>
+            <span id="stagePill" class="pill">—</span>
+            <a id="strataLink" class="iconBtn" href="#" target="_blank" rel="noopener" hidden>Strata 控制台</a>
+            <button id="drawerBtn" class="iconBtn" aria-label="设置">⚙</button>
+            <div id="profileHint">档位列表来自 monitor-config.json</div>
+        </header>
+
+        <section class="gauges">
+            <div class="card gauge">
+                <div class="label">上下文占用</div>
+                <svg id="gaugeContext" viewBox="0 0 120 92" role="img" aria-label="上下文占用仪表"></svg>
+                <div id="gaugeContextCaption" class="caption num">— / —</div>
+            </div>
+            <div class="card gauge">
+                <div class="label">显存占用</div>
+                <svg id="gaugeVram" viewBox="0 0 120 92" role="img" aria-label="显存占用仪表"></svg>
+                <div id="gaugeVramCaption" class="caption num">— / —</div>
+            </div>
+        </section>
+
+        <section class="cards" id="cardGrid">
+            <div class="card metric" id="card-tps">
+                <div class="label">生成速度</div>
+                <div><span class="value num" id="value-tps">—</span><span class="unit">t/s</span></div>
+                <svg class="spark" id="spark-tps" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-promptTps">
+                <div class="label">预填充速度</div>
+                <div><span class="value num" id="value-promptTps">—</span><span class="unit">t/s</span></div>
+                <svg class="spark" id="spark-promptTps" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-ctxUsed">
+                <div class="label">上下文 token</div>
+                <div><span class="value num" id="value-ctxUsed">—</span><span class="unit">tok</span></div>
+                <svg class="spark" id="spark-ctxUsed" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-vramUsed">
+                <div class="label">显存</div>
+                <div><span class="value num" id="value-vramUsed">—</span><span class="unit">GB</span></div>
+                <svg class="spark" id="spark-vramUsed" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-gpuUtil">
+                <div class="label">GPU 负载</div>
+                <div><span class="value num" id="value-gpuUtil">—</span><span class="unit">%</span></div>
+                <svg class="spark" id="spark-gpuUtil" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-gpuTempC">
+                <div class="label">GPU 温度</div>
+                <div style="font-size:12px;color:var(--sub);">
+                    功耗 <span class="num" id="value-gpuPowerW">—</span> W
+                </div>
+                <div><span class="value num" id="value-gpuTempC">—</span><span class="unit">°C</span></div>
+                <svg class="spark" id="spark-gpuTempC" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-cpuPercent">
+                <div class="label">CPU</div>
+                <div><span class="value num" id="value-cpuPercent">—</span><span class="unit">%</span></div>
+                <svg class="spark" id="spark-cpuPercent" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="card metric" id="card-ramUsedMb">
+                <div class="label">系统内存 已用 / 总量</div>
+                <div><span class="value num" id="value-ramUsedMb">—</span><span class="unit">GB</span></div>
+                <svg class="spark" id="spark-ramUsedMb" viewBox="0 0 100 28" preserveAspectRatio="none"></svg>
+            </div>
+        </section>
+
+        <section class="lower">
+            <div class="card">
+                <div class="label">最近请求</div>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>状态</th>
+                                <th class="r">输入</th>
+                                <th class="r">输出</th>
+                                <th class="r">t/s</th>
+                                <th class="r">时长</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsBody">
+                            <tr><td colspan="6">读取中…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="label">服务日志</div>
+                <div id="logName" style="font-size:12px;color:var(--sub);margin:4px 0 8px;">未选择档位</div>
+                <button id="logToggleBtn">展开日志</button>
+                <button id="logRefreshBtn" disabled>重新加载</button>
+                <div id="logBody" class="logBody">点开后才会请求 /api/log，需要控制令牌。</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="cmdline">
+                <input id="commandInput" type="text"
+                       placeholder="/start、/stop、/restart、/switch 档位、/proxy-on、/help"
+                       autocomplete="off">
+                <button id="commandBtn" class="primary">执行</button>
+            </div>
+            <div id="controlMessage" style="margin-top:8px;">自动刷新中</div>
+        </section>
+    </main>
+
+    <div id="scrim"></div>
+
+    <aside id="drawer">
+        <h2>设置</h2>
+
+        <div class="field">
+            <div class="label">控制令牌</div>
+            <input id="tokenInput" type="password" placeholder="control-token.txt 里的令牌" autocomplete="off">
+            <div>
+                <button id="saveTokenBtn">保存令牌</button>
+                <button id="closeDrawerBtn">关闭</button>
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="label">Tailscale 反代</div>
+            <div id="proxyStatus">检测中</div>
+        </div>
+
+        <div class="field">
+            <div class="label">可用命令</div>
+            <dl>
+                <dt>/start</dt><dd>启动当前档位模型（已在运行则拒绝重复启动）</dd>
+                <dt>/stop</dt><dd>按 PID 关闭当前 llama-server</dd>
+                <dt>/restart</dt><dd>重启当前档位模型</dd>
+                <dt>/switch 档位名</dt><dd>切换档位并重启，例如 /switch 9b</dd>
+                <dt>/proxy-on · /proxy-off</dt><dd>开关 Tailscale 反代</dd>
+            </dl>
+        </div>
+
+        <div class="field">
+            <div class="label">启动配置</div>
+            <button id="launchOpenBtn">查看 / 修改启动参数</button>
+        </div>
+    </aside>
+
+    <div id="launchScrim"></div>
+    <section id="launchModal" role="dialog" aria-label="启动配置">
+        <h2>启动配置 <span id="launchEngine" class="pill"></span></h2>
+        <div class="label">实际生效参数</div>
+        <dl id="launchOverview"></dl>
+        <div class="label">编辑（保存后需重启生效）</div>
+        <div id="launchFormLlama" class="launchForm">
+            <label>上下文 --ctx-size<input id="lf-ctx" type="number" min="512" max="1048576" step="1024"></label>
+            <label>GPU 层 -ngl<input id="lf-ngl" type="number" min="0" max="200"></label>
+            <label>batch --batch-size<input id="lf-batch" type="number" min="32" max="8192" step="32"></label>
+            <label>ubatch --ubatch-size<input id="lf-ubatch" type="number" min="8" max="4096" step="8"></label>
+            <label>线程 -t<input id="lf-threads" type="number" min="1" max="64"></label>
+            <label>KV 量化<select id="lf-cache"><option>f16</option><option>q8_0</option><option>q4_0</option><option>q4_1</option></select></label>
+            <label>flash-attn<select id="lf-flash"><option>on</option><option>off</option></select></label>
+        </div>
+        <div id="launchFormStrata" class="launchForm" hidden>
+            <label>上下文 --max-context<input id="lf-sctx" type="number" min="4096" max="1048576" step="1024"></label>
+            <label>KV 精度 --kv<select id="lf-skv"><option>int8</option><option>f16</option></select></label>
+            <label>prefill --prefill<input id="lf-sprefill" type="number" min="512" max="8192" step="512"></label>
+            <label>spec --spec<input id="lf-sspec" type="number" min="0" max="4"></label>
+        </div>
+        <div id="launchEstimate" class="launchEstimate">显存预估：打开面板后计算</div>
+        <div class="launchActions">
+            <span id="launchStatus"></span>
+            <button id="launchCancelBtn">取消</button>
+            <button id="launchSaveBtn">保存</button>
+            <button id="launchSaveRestartBtn" class="primary">保存并重启</button>
+        </div>
+    </section>
+
+    <script>
+        const byId = (id) => document.getElementById(id);
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+
+        let controlToken = localStorage.getItem('llamaDashboardToken') || '';
+        let profiles = [];
+        byId('tokenInput').value = controlToken;
+
+        const METRICS = {
+            tps: { color: '#10b981', fmt: (v) => fixed(v, 0) },
+            promptTps: { color: '#0d9488', fmt: (v) => fixed(v, 0) },
+            ctxUsed: { color: '#8b5cf6', fmt: (v) => compact(v) },
+            vramUsed: { color: '#3b82f6', fmt: (v) => (v / 1024).toFixed(1) },
+            gpuUtil: { color: '#10b981', fmt: (v) => fixed(v, 0) },
+            gpuTempC: { color: '#f59e0b', fmt: (v) => fixed(v, 1) },
+            gpuPowerW: { color: '#d946ef', fmt: (v) => fixed(v, 1) },
+            cpuPercent: { color: '#06b6d4', fmt: (v) => fixed(v, 0) },
+            ramUsedMb: { color: '#3b82f6', fmt: (v) => (v / 1024).toFixed(1), override: true }
+        };
+
+        function fixed(value, digits) {
+            return Number(value || 0).toFixed(digits);
+        }
+
+        function compact(value) {
+            const tokens = Number(value) || 0;
+            return tokens >= 1024 ? (tokens / 1024).toFixed(1).replace(/\.0$/, '') + 'K' : String(tokens);
+        }
+
+        function message(text, bad) {
+            byId('controlMessage').textContent = text;
+            byId('controlMessage').className = bad ? 'bad' : '';
+        }
+
+        // ---------------- 仪表盘 ----------------
+        function polar(cx, cy, r, deg) {
+            const rad = deg * Math.PI / 180;
+            return [cx + r * Math.sin(rad), cy - r * Math.cos(rad)];
+        }
+
+        function arcPath(cx, cy, r, fromDeg, toDeg) {
+            const [x0, y0] = polar(cx, cy, r, fromDeg);
+            const [x1, y1] = polar(cx, cy, r, toDeg);
+            const largeArc = Math.abs(toDeg - fromDeg) > 180 ? 1 : 0;
+            return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+        }
+
+        function el(name, attrs) {
+            const node = document.createElementNS(SVG_NS, name);
+            Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+            return node;
+        }
+
+        function drawGauge(svgId, percent, color, centerText) {
+            const svg = byId(svgId);
+            svg.innerHTML = '';
+
+            const cx = 60, cy = 58, r = 44;
+            const start = -135, sweep = 270;
+            const value = Math.max(0, Math.min(100, percent));
+
+            svg.appendChild(el('path', {
+                d: arcPath(cx, cy, r, start, start + sweep),
+                fill: 'none', stroke: '#e8edf3', 'stroke-width': 9, 'stroke-linecap': 'round'
+            }));
+
+            if (value > 0) {
+                svg.appendChild(el('path', {
+                    d: arcPath(cx, cy, r, start, start + sweep * value / 100),
+                    fill: 'none', stroke: color, 'stroke-width': 9, 'stroke-linecap': 'round'
+                }));
+            }
+
+            for (let i = 0; i <= 10; i++) {
+                const deg = start + sweep * i / 10;
+                const major = i % 5 === 0;
+                const [x0, y0] = polar(cx, cy, r - 8, deg);
+                const [x1, y1] = polar(cx, cy, r - (major ? 15 : 12), deg);
+                svg.appendChild(el('line', {
+                    x1: x0.toFixed(2), y1: y0.toFixed(2), x2: x1.toFixed(2), y2: y1.toFixed(2),
+                    stroke: major ? '#64748b' : '#cbd5e1', 'stroke-width': major ? 1.6 : 1
+                }));
+            }
+
+            const needleDeg = start + sweep * value / 100;
+            const [nx, ny] = polar(cx, cy, r - 14, needleDeg);
+            svg.appendChild(el('line', {
+                x1: cx, y1: cy, x2: nx.toFixed(2), y2: ny.toFixed(2),
+                stroke: '#0f172a', 'stroke-width': 2.2, 'stroke-linecap': 'round'
+            }));
+            svg.appendChild(el('circle', { cx, cy, r: 3.4, fill: '#0f172a' }));
+
+            const text = el('text', {
+                x: cx, y: cy + 26, 'text-anchor': 'middle',
+                'font-size': 15, 'font-weight': 800, fill: '#0f172a'
+            });
+            text.setAttribute('class', 'num');
+            text.textContent = centerText;
+            svg.appendChild(text);
+        }
+
+        // ---------------- sparkline ----------------
+        function sparkPoints(values) {
+            const clean = values.map((v) => Number(v)).filter((v) => Number.isFinite(v));
+            if (clean.length < 2) {
+                return '';
+            }
+            const min = Math.min(...clean);
+            const max = Math.max(...clean);
+            const span = (max - min) || 1;
+            return clean.map((v, i) => {
+                const x = (i / (clean.length - 1)) * 100;
+                const y = 26 - ((v - min) / span) * 22;
+                return x.toFixed(1) + ',' + y.toFixed(1);
+            }).join(' ');
+        }
+
+        function renderSparks(points) {
+            Object.entries(METRICS).forEach(([key, spec]) => {
+                const svg = byId('spark-' + key);
+                if (!svg) {
+                    // 有些指标只有数值没有曲线（功耗就是）。
+                    // 注意这里是 forEach 的回调，只能 return，写 continue 是语法错误。
+                    return;
+                }
+                svg.innerHTML = '';
+                const values = points.map((p) => p[key]);
+                const d = sparkPoints(values);
+                if (!d) {
+                    return;
+                }
+                svg.appendChild(el('polyline', {
+                    points: d, fill: 'none', stroke: spec.color,
+                    'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke'
+                }));
+            });
+        }
+
+        function renderCurrentValues(data) {
+            const current = {
+                tps: data.tokensPerSecond,
+                promptTps: data.promptTokensPerSecond,
+                ctxUsed: data.contextUsedTokens,
+                vramUsed: data.gpuMemoryUsedMiB,
+                gpuUtil: data.gpuUtilization,
+                gpuTempC: data.gpuTemperatureC,
+                gpuPowerW: data.gpuPowerW,
+                cpuPercent: data.cpuPercent,
+                ramUsedMb: data.ramUsedMb
+            };
+            Object.entries(METRICS).forEach(([key, spec]) => {
+                // override 的卡片自己写值（系统内存要显示 已用 / 总量，两个输入）
+                if (!spec.override) {
+                    byId('value-' + key).textContent = spec.fmt(current[key]);
+                }
+            });
+
+            byId('value-ramUsedMb').textContent =
+                (Number(data.ramUsedMb || 0) / 1024).toFixed(1) + ' / ' +
+                (Number(data.ramTotalMb || 0) / 1024).toFixed(1);
+        }
+
+        // ---------------- 刷新 ----------------
+        async function refreshStatus() {
+            try {
+                const response = await fetch('/api/status', { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                const data = await response.json();
+
+                byId('modelLabel').textContent = data.model || '—';
+                byId('statusPill').textContent = data.online ? '在线' : '离线';
+                byId('statusPill').className = 'pill ' + (data.online ? 'on' : 'off');
+                byId('stagePill').textContent = data.online ? '生成中' : '—';
+                byId('stagePill').className = 'pill ' + (data.online ? 'gen' : '');
+                byId('proxyStatus').textContent = data.proxyEnabled ? '已开启' : '已关闭';
+                byId('logName').textContent = data.logFile ? '当前读取：' + data.logFile : '未选择档位';
+
+                const ctxPct = data.contextWindow ? data.contextUsedTokens / data.contextWindow * 100 : 0;
+                drawGauge('gaugeContext', ctxPct, '#8b5cf6', Math.round(ctxPct) + '%');
+                byId('gaugeContextCaption').textContent =
+                    compact(data.contextUsedTokens) + ' / ' + compact(data.contextWindow);
+
+                const vramPct = data.gpuMemoryTotalMiB
+                    ? data.gpuMemoryUsedMiB / data.gpuMemoryTotalMiB * 100 : 0;
+                drawGauge('gaugeVram', vramPct, '#3b82f6', Math.round(vramPct) + '%');
+                byId('gaugeVramCaption').textContent =
+                    (data.gpuMemoryUsedMiB / 1024).toFixed(1) + ' / ' + (data.gpuMemoryTotalMiB / 1024).toFixed(1) + ' GB';
+
+                renderCurrentValues(data);
+                updateProfileHint(data);
+            } catch (error) {
+                byId('statusPill').textContent = '不可达';
+                byId('statusPill').className = 'pill off';
+                message('状态读取失败：' + error.message, true);
+            }
+        }
+
+        async function refreshHistory() {
+            try {
+                const data = await fetch('/api/history', { cache: 'no-store' }).then((r) => r.json());
+                renderSparks(data.points || []);
+            } catch (error) {
+                // 曲线失败不影响数字区
+            }
+        }
+
+        async function refreshRequests() {
+            try {
+                const data = await fetch('/api/requests', { cache: 'no-store' }).then((r) => r.json());
+                const rows = (data.items || []).slice(0, 8);
+                const body = byId('requestsBody');
+                body.innerHTML = '';
+
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="6">本次运行还没有完成的请求</td></tr>';
+                    return;
+                }
+
+                rows.forEach((item) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML =
+                        '<td class="num">' + item.time + '</td>'
+                        + '<td><span class="tag ' + item.status + '">' + item.status + '</span></td>'
+                        + '<td class="r num">' + item.promptTokens.toLocaleString() + '</td>'
+                        + '<td class="r num">' + item.completionTokens.toLocaleString() + '</td>'
+                        + '<td class="r num">' + (item.decodeTps ? item.decodeTps.toFixed(1) : '—') + '</td>'
+                        + '<td class="r num">' + (item.durationMs ? (item.durationMs / 1000).toFixed(2) + 's' : '—') + '</td>';
+                    body.appendChild(tr);
+                });
+            } catch (error) {
+                // 请求表失败不打断页面
+            }
+        }
+
+        function updateProfileHint(data) {
+            const hint = byId('profileHint');
+            hint.className = '';
+            hint.textContent = '档位列表来自 monitor-config.json，选择只影响本看板';
+
+            if (data.online && data.model && data.profileModel && data.model !== data.profileModel) {
+                hint.className = 'mismatch';
+                hint.textContent = '实际运行 ' + data.model + '，与所选档位的 ' + data.profileModel + ' 不同';
+            }
+
+            const link = byId('strataLink');
+            if (link) {
+                const isStrata = data.online && data.model && data.model.indexOf('qwen4-35b-a3b') === 0;
+                link.hidden = !isStrata;
+                if (isStrata) {
+                    link.href = location.protocol + '//' + (location.hostname || '127.0.0.1') + ':8080/#monitor';
+                }
+            }
+        }
+
+        async function loadProfiles() {
+            try {
+                const data = await fetch('/api/profiles', { cache: 'no-store' }).then((r) => r.json());
+                profiles = data.profiles || [];
+                const select = byId('profileSelect');
+
+                select.innerHTML = '';
+                profiles.forEach((profile) => {
+                    const option = document.createElement('option');
+                    option.value = profile.name;
+                    option.textContent = profile.name + (profile.launcherExists ? '' : '（launcher 缺失）');
+                    select.appendChild(option);
+                });
+                select.value = data.selected;
+            } catch (error) {
+                byId('profileHint').textContent = '档位列表读取失败：' + error.message;
+            }
+        }
+
+        // ---------------- 日志 ----------------
+        async function toggleLog() {
+            const body = byId('logBody');
+            if (body.classList.contains('open')) {
+                body.classList.remove('open');
+                byId('logToggleBtn').textContent = '展开日志';
+                byId('logRefreshBtn').disabled = true;
+                return;
+            }
+            body.classList.add('open');
+            byId('logToggleBtn').textContent = '收起日志';
+            byId('logRefreshBtn').disabled = false;
+            await loadLog();
+        }
+
+        async function loadLog() {
+            const body = byId('logBody');
+            if (!controlToken) {
+                body.textContent = '需要先保存控制令牌才能读取日志。';
+                openDrawer('读取日志需要控制令牌');
+                return;
+            }
+
+            body.textContent = '读取中…';
+            try {
+                const response = await fetch('/api/log?lines=80', {
+                    headers: { 'X-Control-Token': controlToken }
+                });
+                if (response.status === 401) {
+                    body.textContent = '令牌无效，请重新输入。';
+                    openDrawer('令牌无效');
+                    return;
+                }
+                const data = await response.json();
+                body.textContent = data.sourceExists
+                    ? (data.lines.join('\n') || '（日志为空）')
+                    : '日志文件不存在：' + (data.logFile || '未配置');
+            } catch (error) {
+                body.textContent = '读取失败：' + error.message;
+            }
+        }
+
+        // ---------------- 抽屉 ----------------
+        function openDrawer(reason) {
+            byId('drawer').classList.add('open');
+            byId('scrim').classList.add('on');
+            if (reason) {
+                message(reason, true);
+            }
+        }
+
+        function closeDrawer() {
+            byId('drawer').classList.remove('open');
+            byId('scrim').classList.remove('on');
+        }
+
+        function saveToken() {
+            controlToken = byId('tokenInput').value.trim();
+            if (controlToken) {
+                localStorage.setItem('llamaDashboardToken', controlToken);
+                message('控制令牌已保存');
+            } else {
+                localStorage.removeItem('llamaDashboardToken');
+                message('控制令牌已清除', true);
+            }
+        }
+
+        // ---------------- 控制 ----------------
+        async function control(action, extra) {
+            if (!controlToken) {
+                openDrawer('执行控制命令需要控制令牌');
+                return;
+            }
+
+            const busy = {
+                start: '正在启动模型', stop: '正在关闭模型', restart: '正在重启模型',
+                switch: '正在切换档位并重启', proxy_on: '正在开启反代', proxy_off: '正在关闭反代'
+            };
+            message(busy[action] || '正在执行');
+
+            try {
+                const response = await fetch('/api/control', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Control-Token': controlToken },
+                    body: JSON.stringify(Object.assign({ action: action }, extra || {}))
+                });
+                const data = await response.json();
+
+                if (response.status === 401) {
+                    controlToken = '';
+                    localStorage.removeItem('llamaDashboardToken');
+                    byId('tokenInput').value = '';
+                    openDrawer('令牌无效，请重新输入');
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(data.message || data.code || 'HTTP ' + response.status);
+                }
+
+                message(data.message || data.code || '操作完成', data.ok === false);
+                setTimeout(refreshStatus, action === 'stop' ? 1500 : 4000);
+                setTimeout(refreshRequests, 6000);
+            } catch (error) {
+                message('操作失败：' + error.message, true);
+            }
+        }
+
+        function runCommand() {
+            const raw = byId('commandInput').value.trim();
+            if (!raw) {
+                return;
+            }
+
+            const parts = raw.split(/\s+/);
+            const head = parts[0].toLowerCase();
+
+            if (head === '/help') {
+                openDrawer('命令清单见设置抽屉');
+                byId('commandInput').value = '';
+                return;
+            }
+
+            if (head === '/switch') {
+                const arg = parts.slice(1).join(' ');
+                const match = profiles.find((p) => p.name.toLowerCase() === arg.toLowerCase());
+                byId('commandInput').value = '';
+                if (!match) {
+                    message('未找到档位：' + arg + '（可用 /switch 9b 这类关键字）', true);
+                    return;
+                }
+                control('switch', { profile: match.name });
+                return;
+            }
+
+            const commands = {
+                '/start': 'start', '/stop': 'stop', '/restart': 'restart',
+                '/proxy-on': 'proxy_on', '/proxy-off': 'proxy_off'
+            };
+
+            if (!commands[head]) {
+                message('未知命令，输入 /help 查看', true);
+                return;
+            }
+
+            byId('commandInput').value = '';
+            control(commands[head]);
+        }
+
+        // ---------------- 启动配置 ----------------
+        let launchSnap = null;
+        let launchProfileName = '';
+        let estimateTimer = 0;
+
+        async function reloadLaunch() {
+            const response = await fetch('/api/launch?profile=' + encodeURIComponent(launchProfileName), {
+                headers: { 'X-Control-Token': controlToken }, cache: 'no-store'
+            });
+            if (response.status === 401) {
+                closeLaunch();
+                openDrawer('令牌无效');
+                return false;
+            }
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            launchSnap = await response.json();
+            renderLaunch();
+            return true;
+        }
+
+        async function openLaunch() {
+            if (!controlToken) {
+                openDrawer('修改启动配置需要控制令牌');
+                return;
+            }
+            launchProfileName = byId('profileSelect').value || '';
+            byId('launchStatus').textContent = '读取中…';
+            byId('launchModal').classList.add('open');
+            byId('launchScrim').classList.add('on');
+            try {
+                await reloadLaunch();
+            } catch (error) {
+                byId('launchStatus').textContent = '读取失败：' + error.message;
+            }
+        }
+
+        function closeLaunch() {
+            byId('launchModal').classList.remove('open');
+            byId('launchScrim').classList.remove('on');
+        }
+
+        function renderLaunch() {
+            const s = launchSnap;
+            const strata = s.engine === 'strata';
+            byId('launchEngine').textContent = s.engine + (s.online ? ' · 在线' : ' · 离线');
+            const meta = s.meta || {};
+            const rows = [
+                ['模型文件', (s.model_path || '—').split('/').pop()],
+                ['架构 / 层数', (meta.architecture || '—') + ' · ' + (meta.block_count || '—') + ' 层'],
+                ['权重体积', s.weight_mib ? s.weight_mib.toFixed(0) + ' MiB' : '—'],
+                ['GPU / CPU 层', s.ngl + ' / ' + s.cpu_layers],
+                ['KV 每 token', s.kv_per_token_bytes ? (s.kv_per_token_bytes / 1024).toFixed(1) + ' KiB（'
+                    + (s.kv_source === 'measured' ? 'KV 容量取 /metrics 实测' : s.kv_source === 'computed' ? '按架构计算' : s.kv_source) + '）' : '—'],
+                ['KV 容量', s.kv_mib ? s.kv_mib.toFixed(0) + ' MiB' : '—'],
+                ['batch / ubatch', (s.batch || '—') + ' / ' + (s.ubatch || '—')],
+                ['PID / 端口', (s.pid || '—') + ' / ' + (s.port || '—')]
+            ];
+            if (strata) {
+                rows.push(['prefill / spec', (s.prefill || '—') + ' / ' + (s.spec || '—')]);
+            }
+            const dl = byId('launchOverview');
+            dl.innerHTML = '';
+            rows.forEach(([k, v]) => {
+                const dt = document.createElement('dt');
+                dt.textContent = k;
+                const dd = document.createElement('dd');
+                dd.textContent = v;
+                dl.appendChild(dt);
+                dl.appendChild(dd);
+            });
+            byId('launchFormLlama').hidden = strata;
+            byId('launchFormStrata').hidden = !strata;
+            if (strata) {
+                byId('lf-sctx').value = s.ctx || 262144;
+                byId('lf-skv').value = s.cache_type === 'f16' ? 'f16' : 'int8';
+                byId('lf-sprefill').value = s.prefill || 4096;
+                byId('lf-sspec').value = s.spec || 0;
+            } else {
+                byId('lf-ctx').value = s.ctx || 32768;
+                byId('lf-ngl').value = s.ngl || 0;
+                byId('lf-batch').value = s.batch || 512;
+                byId('lf-ubatch').value = s.ubatch || 512;
+                byId('lf-threads').value = s.threads || 6;
+                byId('lf-cache').value = ['f16', 'q8_0', 'q4_0', 'q4_1'].includes(s.cache_type) ? s.cache_type : 'f16';
+                byId('lf-flash').value = s.flash_attn === 'off' ? 'off' : 'on';
+            }
+            byId('launchStatus').textContent = s.online
+                ? '在线：以实测占用为基准差分预估'
+                : '离线：绝对预估（偏保守）';
+            refreshEstimate();
+        }
+
+        function launchUpdates() {
+            const s = launchSnap;
+            const updates = {};
+            const put = (flag, value, now) => {
+                if (String(value) !== String(now)) {
+                    updates[flag] = String(value);
+                }
+            };
+            if (s.engine === 'strata') {
+                put('--max-context', byId('lf-sctx').value, s.ctx);
+                put('--kv', byId('lf-skv').value, s.cache_type);
+                put('--prefill', byId('lf-sprefill').value, s.prefill);
+                put('--spec', byId('lf-sspec').value, s.spec);
+            } else {
+                put('--ctx-size', byId('lf-ctx').value, s.ctx);
+                put('-ngl', byId('lf-ngl').value, s.ngl);
+                put('--batch-size', byId('lf-batch').value, s.batch);
+                put('--ubatch-size', byId('lf-ubatch').value, s.ubatch);
+                put('-t', byId('lf-threads').value, s.threads);
+                put('--cache-type-k', byId('lf-cache').value, s.cache_type);
+                put('--cache-type-v', byId('lf-cache').value, s.cache_type);
+                put('--flash-attn', byId('lf-flash').value, s.flash_attn);
+            }
+            return updates;
+        }
+
+        function refreshEstimate() {
+            clearTimeout(estimateTimer);
+            estimateTimer = setTimeout(async () => {
+                if (!launchSnap) {
+                    return;
+                }
+                const strata = launchSnap.engine === 'strata';
+                const params = new URLSearchParams({
+                    profile: launchProfileName,
+                    ctx: strata ? byId('lf-sctx').value : byId('lf-ctx').value,
+                    ngl: strata ? '0' : byId('lf-ngl').value,
+                    cache: strata ? byId('lf-skv').value : byId('lf-cache').value
+                });
+                try {
+                    const response = await fetch('/api/launch/estimate?' + params, {
+                        headers: { 'X-Control-Token': controlToken }, cache: 'no-store'
+                    });
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    const est = await response.json();
+                    const box = byId('launchEstimate');
+                    let text;
+                    if (est.source === 'strata-elastic') {
+                        text = '弹性 KV 上限 ≈ ' + est.kv_mib.toFixed(0) + ' MiB（expert cache 自动让位，无静态 OOM 线）';
+                    } else if (est.predicted_mib != null) {
+                        text = '改后预估 ≈ ' + est.predicted_mib.toFixed(0) + ' / ' + est.gpu_total_mib
+                            + ' MiB（以实测 ' + est.baseline_used_mib + ' MiB 为基准换算 KV 变化）';
+                    } else {
+                        text = '绝对预估 ≈ ' + est.total_mib.toFixed(0) + ' / ' + est.gpu_total_mib
+                            + ' MiB（权重 ' + est.weights_mib.toFixed(0) + ' + KV ' + est.kv_mib.toFixed(0)
+                            + ' + 上下文/计算 ' + (est.cuda_context_mib + est.compute_mib).toFixed(0) + '）· 偏保守';
+                    }
+                    if (est.risk) {
+                        text += ' · 很可能 OOM';
+                    }
+                    box.textContent = text;
+                    box.className = 'launchEstimate' + (est.risk ? ' risk' : '');
+                } catch (error) {
+                    byId('launchEstimate').textContent = '预估失败：' + error.message;
+                }
+            }, 300);
+        }
+
+        async function saveLaunch(restart) {
+            const updates = launchUpdates();
+            if (!Object.keys(updates).length) {
+                byId('launchStatus').textContent = '参数与当前一致，未做改动';
+                return;
+            }
+            if (restart && !confirm('重启当前模型？正在进行的请求会中断。')) {
+                return;
+            }
+            byId('launchStatus').textContent = '保存中…';
+            try {
+                const response = await fetch('/api/launch-config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Control-Token': controlToken },
+                    body: JSON.stringify({ profile: launchProfileName, updates: updates, restart: restart })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.message || data.code || 'HTTP ' + response.status);
+                }
+                byId('launchStatus').textContent = data.message || data.code;
+                message(data.message || data.code, data.ok === false);
+                if (restart) {
+                    closeLaunch();
+                    setTimeout(refreshStatus, 4000);
+                } else {
+                    await reloadLaunch();
+                }
+            } catch (error) {
+                byId('launchStatus').textContent = '保存失败：' + error.message;
+            }
+        }
+
+        byId('launchOpenBtn').addEventListener('click', openLaunch);
+        byId('launchCancelBtn').addEventListener('click', closeLaunch);
+        byId('launchScrim').addEventListener('click', closeLaunch);
+        byId('launchSaveBtn').addEventListener('click', () => saveLaunch(false));
+        byId('launchSaveRestartBtn').addEventListener('click', () => saveLaunch(true));
+        ['lf-ctx', 'lf-ngl', 'lf-batch', 'lf-ubatch', 'lf-threads', 'lf-cache', 'lf-flash',
+            'lf-sctx', 'lf-skv', 'lf-sprefill', 'lf-sspec'].forEach((id) => {
+            byId(id).addEventListener('input', refreshEstimate);
+        });
+
+        // ---------------- 事件与启动 ----------------
+        byId('drawerBtn').addEventListener('click', () => openDrawer());
+        byId('closeDrawerBtn').addEventListener('click', closeDrawer);
+        byId('scrim').addEventListener('click', closeDrawer);
+        byId('saveTokenBtn').addEventListener('click', saveToken);
+        byId('commandBtn').addEventListener('click', runCommand);
+        byId('logToggleBtn').addEventListener('click', toggleLog);
+        byId('logRefreshBtn').addEventListener('click', loadLog);
+
+        byId('profileSelect').addEventListener('change', () => {
+            control('switch', { profile: byId('profileSelect').value });
+        });
+
+        byId('commandInput').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') runCommand();
+        });
+
+        byId('tokenInput').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') saveToken();
+        });
+
+        refreshStatus();
+        refreshHistory();
+        refreshRequests();
+        loadProfiles();
+
+        setInterval(refreshStatus, 2000);
+        setInterval(refreshHistory, 4000);
+        setInterval(refreshRequests, 10000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+### IntelliJ IDEA ###
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+.kotlin
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+### Local control token ###
+control-token.txt
+# ---- 2026-12-04 版本控制收编（P0-3）----
+# 手工备份文件：旧版单文件服务已在 git 历史里，这些不该再散落在 src 下
+src/*.bak
+src/*.bak-*
+# 运行态：本看板私有的档位选择，以及 Python 侧缓存
+profile-selection.txt
+__pycache__/
+# ---- 2026-12-21 去硬编码/秘密出库（P0-1/P0-2）----
+# 节点专属配置与运行态文件：只存在于部署目录，不进版本库
+config.json
+launch-overrides.json
+*.bak
+*.bak-*
+*.tmp
+# 构建产物与 IDE 工程文件
+build/
+*.jar
+*.class
+LlamaDashboard.iml

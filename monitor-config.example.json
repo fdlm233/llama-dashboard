@@ -1,0 +1,21 @@
+{
+  "default_port": "my-model",
+  "ports": [
+    {
+      "name": "my-model",
+      "url": "http://127.0.0.1:8080",
+      "log": "/path/to/logs/llama-server.log",
+      "launcher": "/home/you/bin/llama-serve.sh",
+      "model": "/path/to/models/MyModel-Q4_K_M.gguf",
+      "type": "llama.cpp"
+    },
+    {
+      "name": "my-model-longctx",
+      "url": "http://127.0.0.1:8080",
+      "log": "/path/to/logs/llama-server.log",
+      "launcher": "/home/you/bin/llama-serve.sh",
+      "model": "/path/to/models/MyModel-Q4_K_M.gguf",
+      "type": "llama.cpp"
+    }
+  ]
+}
