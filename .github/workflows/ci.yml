@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build single jar
+        run: bash build.sh
+      - name: Pure unit tests (no GPU/model needed)
+        run: bash scripts/test-unit.sh
+      - name: Launcher syntax
+        run: bash -n scripts/llama-serve.sh

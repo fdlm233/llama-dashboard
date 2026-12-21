@@ -1,5 +1,7 @@
 # LlamaDashboard
 
+[![CI](https://github.com/fdlm233/llama-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/fdlm233/llama-dashboard/actions/workflows/ci.yml)
+
 **单节点异构推理引擎的控制面:改参数前先算显存,越线就拦,改盘必备份。**
 
 *A zero-dependency, single-jar control plane for llama.cpp (and heterogeneous engines) on one node:
@@ -76,8 +78,12 @@ WantedBy=default.target
 ## 验证
 
 ```bash
+bash scripts/test-unit.sh      # 60 条纯函数单测:无 GPU/模型/服务即可跑(CI 同款)
 python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线时相关条自动跳过)
 ```
+
+单测锁:KV 公式与量化位宽、合成 GGUF 头解析与维度回退链、分片体积求和、
+白名单/值域、差量 noop 不写盘、备份是改动前原文、Strata 三表同步、配置解析顺序。
 
 契约锁死:字段/类型/范围、防静默回退(数据必须来自所选端点)、单采样器语义、
 鉴权 401、KV 单调性、**同配置差分预估=实测 ±2MiB**、noop 不写盘、白名单拒写。
@@ -96,7 +102,7 @@ python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线
 
 ## Roadmap
 
-- [ ] 纯函数单测(KV 公式/parseArgv/差量语义)+ GitHub Actions CI
+- [x] 纯函数单测(KV 公式/parseArgv/差量语义)+ GitHub Actions CI
 - [ ] 无 GPU 演示模式(假快照跑完整面板,可体验预算闸门)
 - [ ] 多节点大屏聚合(只读轮询各节点 /api/status,网格卡片)
 - [ ] 笔记本轻量模型路由层:本地小模型应答 + 按需唤醒大节点(控制 API 已就位)
