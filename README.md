@@ -83,8 +83,9 @@ WantedBy=default.target
 ## 验证
 
 ```bash
-bash scripts/test-unit.sh      # 64 条纯函数单测:无 GPU/模型/服务即可跑(CI 同款)
-python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线时相关条自动跳过)
+bash scripts/test-unit.sh          # 64 条纯函数单测:无 GPU/模型/服务即可跑(CI 同款)
+bash scripts/test-contract-demo.sh # 40 条 HTTP 契约跑在演示实例上:无 GPU 真跑(CI 同款)
+python3 test_api_contract.py       # 同 40 条契约对真机复跑(需服务在跑;离线/非演示条自动跳过)
 ```
 
 单测锁:KV 公式与量化位宽、合成 GGUF 头解析与维度回退链、分片体积求和、
@@ -107,7 +108,7 @@ python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线
 
 ## Roadmap
 
-- [x] 纯函数单测(KV 公式/parseArgv/差量语义)+ GitHub Actions CI
+- [x] 纯函数单测 + HTTP 契约(演示实例无 GPU 真跑)+ GitHub Actions CI
 - [x] 无 GPU 演示模式(假快照跑完整面板,可体验预算闸门)
 - [ ] 多节点大屏聚合(只读轮询各节点 /api/status,网格卡片)
 - [ ] 笔记本轻量模型路由层:本地小模型应答 + 按需唤醒大节点(控制 API 已就位)

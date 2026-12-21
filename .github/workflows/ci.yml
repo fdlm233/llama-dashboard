@@ -18,5 +18,7 @@ jobs:
         run: bash build.sh
       - name: Pure unit tests (no GPU/model needed)
         run: bash scripts/test-unit.sh
+      - name: HTTP contract tests against GPU-less demo instance
+        run: bash scripts/test-contract-demo.sh
       - name: Launcher syntax
         run: bash -n scripts/llama-serve.sh

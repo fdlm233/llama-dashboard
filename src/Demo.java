@@ -270,17 +270,17 @@ final class Demo {
     static String requestsJson() {
         long now = System.currentTimeMillis() / 1000;
         StringBuilder out = new StringBuilder("{\"logFile\":\"demo.engine.log\",\"sourceExists\":true,\"items\":[");
-        int[][] rows = {{12, 200, 512, 180, 31, 460, 6200}, {47, 200, 1024, 96, 29, 440, 4100},
-                {95, 200, 256, 220, 33, 470, 7300}};
+        int[][] rows = {{12, 512, 180, 31, 460, 6200}, {47, 1024, 96, 29, 440, 4100},
+                {95, 256, 220, 33, 470, 7300}};
         for (int i = 0; i < rows.length; i++) {
             int[] r = rows[i];
             if (i > 0) {
                 out.append(',');
             }
             out.append(String.format(java.util.Locale.ROOT,
-                    "{\"time\":\"%s\",\"status\":\"%d\",\"promptTokens\":%d,\"completionTokens\":%d,"
+                    "{\"time\":\"%s\",\"status\":\"done\",\"promptTokens\":%d,\"completionTokens\":%d,"
                             + "\"decodeTps\":%d,\"promptTps\":%d,\"durationMs\":%d,\"error\":null}",
-                    java.time.Instant.ofEpochSecond(now - r[0]).toString(), r[1], r[2], r[3], r[4], r[5], r[6]));
+                    java.time.Instant.ofEpochSecond(now - r[0]).toString(), r[1], r[2], r[3], r[4], r[5]));
         }
         return out.append("]}").toString();
     }
@@ -317,7 +317,8 @@ final class Demo {
             return "llama_cache_capacity_bytes " + (long) (kvMib * 1024 * 1024) + "\n";
         }
         if (path.startsWith("/v1/models")) {
-            return "{\"data\":[{\"id\":\"" + snapModel(snap) + "\",\"n_ctx\":" + ctx + "}]}";
+            return "{\"data\":[{\"id\":\"" + snapModel(snap) + "\",\"n_ctx\":" + ctx
+                    + ",\"meta\":{\"n_ctx\":" + ctx + "}}]}";
         }
         if (path.startsWith("/props")) {
             return "{\"vision\":false}";

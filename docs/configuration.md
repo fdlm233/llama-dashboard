@@ -62,3 +62,5 @@
 - 写盘隔离:只落工作目录 `demo-launch-overrides.json` / `demo-strata.json`(含备份),
   不读不写现网 monitor-config / launch-overrides / Strata 配置;控制面不碰 systemctl 与 Tailscale。
 - 模型代理回假响应(/health、/metrics、/v1/…);`/strata/` 为提示页(引擎控制台不在演示内)。
+- CI 用 `scripts/test-contract-demo.sh` 起演示实例真跑 40 条 HTTP 契约,
+  并在跑完后断言写盘只落临时工作目录(隔离语义的外部证据)。

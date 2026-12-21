@@ -43,9 +43,16 @@ def get_json(path):
 
 
 def model_healthy():
+    """以看板自己报的 online 为准，不再硬探 8080：演示模式/多端口下硬编码端口会问错对象。"""
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=2) as response:
-            return response.status == 200
+        return bool(get_json("/api/status")["online"])
+    except Exception:
+        return False
+
+
+def is_demo():
+    try:
+        return bool(get_json("/api/status").get("demo", False))
     except Exception:
         return False
 
@@ -290,6 +297,8 @@ def test_status_data_actually_comes_from_that_endpoint():
     status = get_json("/api/status")
     if not status["online"]:
         return "模型未运行，跳过"
+    if status.get("demo"):
+        return "演示端点为模拟地址，无真实进程可直探（防回退由 endpoint==url 契约承担）"
     url = status["endpoint"].rstrip("/") + "/v1/models"
     with urllib.request.urlopen(url, timeout=10) as response:
         models = json.loads(response.read().decode("utf-8", "replace"))
@@ -419,12 +428,17 @@ def test_launch_config_noop_does_not_write():
     assert json.loads(body)["code"] == "unchanged", body
 
 
-def test_strata_unsafe_flag_rejected():
+def strata_profile_name():
     profiles = get_json("/api/profiles")["profiles"]
-    if not any(p["name"] == "qwen4-strata" for p in profiles):
-        return "无 qwen4-strata 档位，跳过"
+    return next((p["name"] for p in profiles if "strata" in p["name"].lower()), None)
+
+
+def test_strata_unsafe_flag_rejected():
+    name = strata_profile_name()
+    if not name:
+        return "无 strata 档位，跳过"
     status, body = request("/api/launch-config", method="POST",
-                           payload={"profile": "qwen4-strata",
+                           payload={"profile": name,
                                     "updates": {"--expert-cache": "auto"}}, token=TOKEN)
     assert status == 400, (status, body[:160])
     assert json.loads(body)["code"] == "invalid_flag", body
@@ -436,15 +450,53 @@ def test_strata_console_prefix_boundary():
 
 
 def test_strata_console_same_origin_proxy():
-    status, body = request("/api/launch", token=TOKEN)
-    snap = json.loads(body)
-    if status != 200 or not snap.get("online") or snap.get("engine") != "strata":
-        return "strata 未在线，跳过控制台代理"
+    if not is_demo():
+        status, body = request("/api/launch", token=TOKEN)
+        snap = json.loads(body)
+        if status != 200 or not snap.get("online") or snap.get("engine") != "strata":
+            return "strata 未在线，跳过控制台代理"
     status, body = request("/strata/", token=TOKEN)
     assert status == 200, (status, body[:160])
     assert "Strata" in body, body[:200]
     status, body = request("/strata/web/tokens.css", token=TOKEN)
     assert status == 200, (status, body[:160])
+
+
+# ---------------- 演示模式专属（CI 无 GPU 真跑） ----------------
+def test_demo_budget_gate():
+    if not is_demo():
+        return "非演示模式，跳过"
+    name = next((p["name"] for p in get_json("/api/profiles")["profiles"]
+                 if "strata" not in p["name"].lower()), None)
+    assert name, "演示档位缺失"
+    def risk(ctx):
+        status, body = request("/api/launch/estimate?profile=%s&ctx=%d" % (name, ctx), token=TOKEN)
+        assert status == 200, (status, body[:160])
+        return json.loads(body)["risk"]
+    assert risk(131072) is True, "131072 应越线判险"
+    assert risk(114688) is False, "114688 应在安全余量内"
+
+
+def test_demo_override_pending_until_restart():
+    if not is_demo():
+        return "非演示模式，跳过"
+    status, body = request("/api/launch", token=TOKEN)
+    snap = json.loads(body)
+    if snap["engine"] == "strata":
+        return "当前选中 strata 档，跳过 llama pending 语义"
+    original = snap["ctx"]
+    status, body = request("/api/launch-config", method="POST",
+                           payload={"updates": {"--ctx-size": "131072"}}, token=TOKEN)
+    assert status == 200 and json.loads(body)["code"] == "saved", body[:200]
+    status, body = request("/api/launch", token=TOKEN)
+    after = json.loads(body)
+    assert after["ctx"] == original, "未重启生效参数不应变: %s" % after["ctx"]
+    assert after["overrides"].get("--ctx-size") == "131072", after["overrides"]
+    status, body = request("/api/launch-config", method="POST",
+                           payload={"updates": {"--ctx-size": None}}, token=TOKEN)
+    assert status == 200 and json.loads(body)["code"] == "saved", body[:200]
+    status, body = request("/api/launch", token=TOKEN)
+    assert json.loads(body)["overrides"] == {}, "null 应删除 override"
 
 
 if __name__ == "__main__":
@@ -487,6 +539,8 @@ if __name__ == "__main__":
         ("strata 不安全 flag 拒写", test_strata_unsafe_flag_rejected),
         ("strata 控制台前缀边界 404", test_strata_console_prefix_boundary),
         ("strata 控制台同源代理", test_strata_console_same_origin_proxy),
+        ("demo 预算闸门 131072 红 / 114688 绿", test_demo_budget_gate),
+        ("demo override 重启前 pending", test_demo_override_pending_until_restart),
     ]
     print("== test_api_contract ==")
     for name, fn in tests:
