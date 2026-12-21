@@ -110,6 +110,7 @@ python3 test_api_contract.py       # 同 40 条契约对真机复跑(需服务�
 
 - [x] 纯函数单测 + HTTP 契约(演示实例无 GPU 真跑)+ GitHub Actions CI
 - [x] 无 GPU 演示模式(假快照跑完整面板,可体验预算闸门)
+- [ ] 滑窗注意力 KV 口径(gemma3 族容量行高估,见 docs/vram-budget.md 已知缺口)
 - [ ] 多节点大屏聚合(只读轮询各节点 /api/status,网格卡片)
 - [ ] 笔记本轻量模型路由层:本地小模型应答 + 按需唤醒大节点(控制 API 已就位)
 - [ ] 英文文档
