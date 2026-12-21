@@ -19,6 +19,10 @@ writes and backups.*
 
 ![手机端总览](docs/screenshots/overview.jpg)
 
+桌面浏览器总览,同一 Strata 256K 档(95% 显存是 expert cache 按设计占满空闲显存,见 docs/vram-budget.md §4):
+
+![桌面端总览](docs/screenshots/desktop.png)
+
 Strata 引擎自带控制台经 `/strata/` 同源代理打开,地址栏仍是看板入口:
 
 ![Strata 控制台同源代理](docs/screenshots/strata-console.png)
