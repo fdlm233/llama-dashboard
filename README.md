@@ -14,6 +14,11 @@ VRAM-budgeted launch-config editing, measured-baseline estimation, diff-only wri
 
 ![手机端总览](docs/screenshots/overview.jpg)
 
+Strata 引擎自带控制台经看板 `/strata/` 同源代理直达(地址栏仍是看板入口,
+节点内部回环转发,手机无需额外端口):
+
+![Strata 控制台同源直达](docs/screenshots/strata-console.png)
+
 ## 功能
 
 - **实时看板**:显存/温度/功耗/吞吐/上下文占用,单采样器 2s 刷新,历史环形缓冲;
