@@ -17,8 +17,11 @@ import java.util.Map;
  * Linux 侧进程信息改读 /proc，launcher 改写落 override 文件而非 Python 列表手术。
  */
 final class LaunchProbe {
-    static final Path OVERRIDES_FILE = Config.path("launch_overrides", "LAUNCH_OVERRIDES");
-    static final Path STRATA_CONFIG = Config.path("strata_config", "STRATA_CONFIG");
+    // 演示模式写盘隔离：demo-*.json 落工作目录，绝不碰现网 override / Strata 配置
+    static final Path OVERRIDES_FILE = Demo.ENABLED
+            ? Demo.OVERRIDES : Config.path("launch_overrides", "LAUNCH_OVERRIDES");
+    static final Path STRATA_CONFIG = Demo.ENABLED
+            ? Demo.STRATA : Config.path("strata_config", "STRATA_CONFIG");
 
     static final int CUDA_CONTEXT_MIB = 320;
     // 与笔记本 launch_probe.py 的 COMPUTE_BASE_MIB 对齐（常量，不随 ubatch 缩放）
@@ -373,6 +376,9 @@ final class LaunchProbe {
 
     /** 运行中实际生效的启动参数快照；离线时 args 为空但模型文件元数据仍可读。 */
     static Map<String, Object> snapshot(Profiles.Profile profile) {
+        if (Demo.ENABLED) {
+            return Demo.launchSnapshot(profile);
+        }
         Map<String, Object> out = new LinkedHashMap<>();
         boolean strata = isStrata(profile.name());
         Proc proc = findServer(profile.port());
@@ -738,7 +744,11 @@ final class LaunchProbe {
     }
 
     private static void writeAtomic(Path file, String text) throws IOException {
-        Files.createDirectories(file.getParent());
+        // 演示模式的 demo-*.json 是纯文件名，getParent() 为 null
+        Path parent = file.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.writeString(tmp, text, StandardCharsets.UTF_8);
         Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING,

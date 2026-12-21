@@ -127,6 +127,7 @@ public class LlamaDashboard {
         int close = base.lastIndexOf('}');
         if (close >= 0) {
             base = base.substring(0, close)
+                    + ",\"demo\":" + Demo.ENABLED
                     + ",\"profiles\":"
                     + Profiles.profilesArrayJson(publicBase, portFromBase(publicBase))
                     + base.substring(close);
@@ -135,6 +136,9 @@ public class LlamaDashboard {
     }
 
     private static String requestsJson() {
+        if (Demo.ENABLED) {
+            return Demo.requestsJson();
+        }
         Profiles.Profile profile = Profiles.current();
         Path log = profile == null ? null : profile.logPath();
         long bootEpoch = bootEpochSeconds();
@@ -172,6 +176,10 @@ public class LlamaDashboard {
         Profiles.Profile profile = Profiles.current();
         Path log = profile == null ? null : profile.logPath();
         int lines = Math.min(queryInt(exchange, "lines", 80), ServerLog.MAX_DISPLAY_LINES);
+        if (Demo.ENABLED) {
+            sendJson(exchange, 200, Demo.logJson(lines));
+            return;
+        }
 
         if (log == null || !Files.isRegularFile(log)) {
             sendJson(exchange, 200, "{\"logFile\":" + MiniJson.quote(profile == null ? "" : profile.logName())
@@ -248,9 +256,11 @@ public class LlamaDashboard {
             }
 
             Result result = switch (action) {
-                case "proxy_on" -> new Result(true, "tailscale_on",
+                case "proxy_on" -> Demo.ENABLED ? demoResult("proxy_on", "")
+                        : new Result(true, "tailscale_on",
                         Tailscale.setServe(true, Integer.toString(DASHBOARD_PORT), SERVE_HTTPS_PORT));
-                case "proxy_off" -> new Result(true, "tailscale_off",
+                case "proxy_off" -> Demo.ENABLED ? demoResult("proxy_off", "")
+                        : new Result(true, "tailscale_off",
                         Tailscale.setServe(false, Integer.toString(DASHBOARD_PORT), SERVE_HTTPS_PORT));
                 case "start" -> controlStart();
                 case "stop" -> controlStop();
@@ -278,11 +288,19 @@ public class LlamaDashboard {
     private record Result(boolean ok, String code, String message) {
     }
 
+    private static Result demoResult(String action, String name) {
+        String[] demo = Demo.control(action, name);
+        return new Result(Boolean.parseBoolean(demo[0]), demo[1], demo[2]);
+    }
+
     /**
      * 端口上已经有服务时不能再无脑拉起：新进程会 bind 失败直接退出，
      * 旧进程继续跑，看起来"点了启动但没反应"。换模型走 /switch。
      */
     private static Result controlStart() throws Exception {
+        if (Demo.ENABLED) {
+            return demoResult("start", "");
+        }
         if (!Platform.WINDOWS) {
             if (serviceActive()) {
                 return new Result(false, "already_running",
@@ -310,6 +328,9 @@ public class LlamaDashboard {
     }
 
     private static Result controlStop() throws Exception {
+        if (Demo.ENABLED) {
+            return demoResult("stop", "");
+        }
         if (!Platform.WINDOWS) {
             if (!serviceActive()) {
                 return new Result(false, "not_running", "当前没有 " + LLAMA_SERVICE + " 在运行");
@@ -330,6 +351,9 @@ public class LlamaDashboard {
     }
 
     private static Result controlRestart() throws Exception {
+        if (Demo.ENABLED) {
+            return demoResult("restart", "");
+        }
         if (!Platform.WINDOWS) {
             systemctl("restart");
             return new Result(true, "restarted", "systemctl --user restart " + LLAMA_SERVICE + " 已执行");
@@ -349,6 +373,9 @@ public class LlamaDashboard {
     }
 
     private static Result controlSwitch(String name) throws Exception {
+        if (Demo.ENABLED) {
+            return demoResult("switch", name);
+        }
         if (Profiles.byName(name) == null) {
             return new Result(false, "invalid_profile", "档位不存在：" + name);
         }
@@ -604,6 +631,19 @@ public class LlamaDashboard {
             sendJson(exchange, 404, "{\"error\":\"not_found\"}");
             return;
         }
+        if (Demo.ENABLED) {
+            byte[] body = ("<!doctype html><meta charset=utf-8><title>演示模式</title>"
+                    + "<body style='font-family:sans-serif;padding:2rem'>"
+                    + "<h1>演示模式</h1><p>Strata 控制台是引擎自带网页，演示模式不含引擎，"
+                    + "故此处仅为提示页。其余面板均为模拟数据。</p></body>")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html;charset=utf-8");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(body);
+            }
+            return;
+        }
         proxyToModel(exchange, path.substring("/strata".length()));
     }
 
@@ -613,6 +653,10 @@ public class LlamaDashboard {
         String base = Profiles.currentBase();
         if (base == null || base.isBlank()) {
             sendJson(exchange, 503, "{\"error\":\"no_model_base\",\"message\":\"当前档位没有配置模型 url\"}");
+            return;
+        }
+        if (Demo.ENABLED) {
+            sendJson(exchange, 200, Demo.proxyBody(path, method));
             return;
         }
 

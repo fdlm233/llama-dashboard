@@ -72,8 +72,10 @@ total = 权重×clamp(ngl,0,block_count)/block_count + KV + CUDA_CONTEXT_MIB(320
 
 ## 6. 验证
 
-- `bash scripts/test-unit.sh`:60 条纯函数单测(无 GPU/模型/服务,CI 同款);
+- `bash scripts/test-unit.sh`:64 条纯函数单测(无 GPU/模型/服务,CI 同款);
   KV 公式、GGUF 合成头、白名单、noop/备份/三表同步语义都在这一层锁。
+- 演示模式常量同层锁:demo-llama 32 层全注意力/8 KV 头/128 维,q8_0 下
+  KV 6800MiB@102400、基准 20820MiB;131072 判险、114688 安全(demoBudget 组)。
 - `python3 test_api_contract.py`:38 条(含 launch/estimate/launch-config 9 条、
   Strata 控制台同源代理 2 条)。
 - `LLAMA_SERVE_DRYRUN=1 bash ~/bin/llama-serve.sh`:打印最终命令不拉起模型,

@@ -15,6 +15,16 @@
             display: none !important;
         }
 
+        #demoBanner {
+            margin: 0 0 10px;
+            padding: 8px 12px;
+            border: 1px solid #f59e0b;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, .12);
+            color: #fbbf24;
+            font-size: 13px;
+        }
+
         :root {
             --ink: #0f172a;
             --sub: #64748b;
@@ -471,6 +481,7 @@
 
 <body>
     <main>
+        <div id="demoBanner" hidden>演示模式 · 全部数据为模拟，启停不碰真实服务；改参写盘只落 demo-*.json，可放心体验预算闸门</div>
         <header class="card">
             <h1>Llama 看板</h1>
             <select id="profileSelect" aria-label="模型档位">
@@ -827,6 +838,7 @@
                 byId('statusPill').className = 'pill ' + (data.online ? 'on' : 'off');
                 byId('stagePill').textContent = data.online ? '生成中' : '—';
                 byId('stagePill').className = 'pill ' + (data.online ? 'gen' : '');
+                byId('demoBanner').hidden = !data.demo;
                 byId('proxyStatus').textContent = data.proxyEnabled ? '已开启' : '已关闭';
                 byId('logName').textContent = data.logFile ? '当前读取：' + data.logFile : '未选择档位';
 

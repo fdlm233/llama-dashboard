@@ -33,6 +33,7 @@ final class Config {
         out.put("launch_overrides", HOME + "/.config/llama-dashboard/launch-overrides.json");
         out.put("strata_config", HOME + "/.local/state/strata/launch/balanced-128k.json");
         out.put("tailscale_cli", "tailscale");
+        out.put("demo_mode", "false");
         return out;
     }
 

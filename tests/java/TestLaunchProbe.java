@@ -27,6 +27,7 @@ public class TestLaunchProbe {
         llamaWriteSemantics();
         strataWriteSemantics();
         configResolution();
+        demoBudget();
         System.out.println("通过 " + passed + " · 失败 " + failed);
         if (failed > 0) {
             System.exit(1);
@@ -275,6 +276,17 @@ public class TestLaunchProbe {
             synced &= list.contains("262144") && !list.contains("131072");
         }
         check("三表同步改写", synced);
+    }
+
+    private static void demoBudget() {
+        Map<String, Object> m = Demo.meta();
+        check("demo KV 102400 q8_0 = 6800", LaunchProbe.kvMib(m, 102400, "q8_0") == 6800.0);
+        double base = Demo.BASELINE_USED_MIB;
+        double safe = base - 6800 + LaunchProbe.kvMib(m, 114688, "q8_0");
+        double oom = base - 6800 + LaunchProbe.kvMib(m, 131072, "q8_0");
+        check("demo 114688 不越线", !LaunchProbe.overBudget(safe, Demo.GPU_TOTAL_MIB));
+        check("demo 131072 判险", LaunchProbe.overBudget(oom, Demo.GPU_TOTAL_MIB));
+        check("单测环境 demo 默认关", !Demo.ENABLED);
     }
 
     private static void configResolution() {

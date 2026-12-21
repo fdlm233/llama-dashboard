@@ -22,6 +22,7 @@
 | launch_overrides | LAUNCH_OVERRIDES | ~/.config/llama-dashboard/launch-overrides.json |
 | strata_config | STRATA_CONFIG | ~/.local/state/strata/launch/balanced-128k.json |
 | tailscale_cli | TAILSCALE_CLI | tailscale(PATH 查找) |
+| demo_mode | DEMO_MODE | false(=1/true 开无 GPU 演示) |
 
 环境变量优先意味着现有 systemd unit 里的 Environment= 行不用改;
 想让 config.json 成为唯一权威,删掉 unit 里对应行再 daemon-reload 即可。
@@ -46,3 +47,18 @@
 
 改配置后验证:`LLAMA_SERVE_DRYRUN=1 bash ~/bin/llama-serve.sh` 看最终命令;
 看板侧 `python3 test_api_contract.py`(需服务在跑)。
+
+## 无 GPU 演示模式(demo_mode)
+
+`DEMO_MODE=1 java -jar build/llama-dashboard.jar` 即可在无显卡/无模型机器上跑完整面板:
+
+- 内置两个档位 demo-llama / demo-strata,假快照 2s 刷新,历史曲线、启停、档位切换全可用;
+  `/api/status` 带 `demo:true`,页面顶部挂橙色横幅,不允许冒充实测。
+- 预算闸门可体验:demo-llama 为 32 层全注意力、8 KV 头、128 维、q8_0,
+  102400 ctx 时 KV 6800MiB、实测基准 20820MiB(22400 总量);
+  改 131072 差分预估 22724 > 22400-128 亮红,114688 安全。常量由单测锁定。
+- 生效参数与真机同语义:override 改完是 pending,重启(模拟)才进命令行;
+  离线时预估退到绝对四笔账并标明偏保守。
+- 写盘隔离:只落工作目录 `demo-launch-overrides.json` / `demo-strata.json`(含备份),
+  不读不写现网 monitor-config / launch-overrides / Strata 配置;控制面不碰 systemctl 与 Tailscale。
+- 模型代理回假响应(/health、/metrics、/v1/…);`/strata/` 为提示页(引擎控制台不在演示内)。

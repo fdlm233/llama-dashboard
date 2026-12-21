@@ -56,9 +56,9 @@ final class LiveView {
             HistoryStore.reset();
         }
 
-        Snapshot data = Collector.collect(base);
+        Snapshot data = Demo.ENABLED ? Demo.collect(base) : Collector.collect(base);
         data.sampledAt = System.currentTimeMillis() / 1000;
-        data.proxyEnabled = Tailscale.serveEnabled();
+        data.proxyEnabled = !Demo.ENABLED && Tailscale.serveEnabled();
 
         if (data.online) {
             Profiles.alignTo(data.model);

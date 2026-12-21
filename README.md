@@ -39,6 +39,8 @@ Strata 引擎自带控制台经看板 `/strata/` 同源代理直达(地址栏仍
   手机/外网经 Tailscale Serve 一个入口全搞定。
 - **安全模型**:写操作全部要 `X-Control-Token`;令牌首次运行自动生成(600 权限);
   默认只绑 127.0.0.1,局域网/Tailscale 暴露由配置显式开启。
+- **无 GPU 演示模式**:`DEMO_MODE=1` 假快照跑完整面板(含预算闸门与差量改写),
+  写盘只落 `demo-*.json`,页面挂横幅标明模拟,不碰现网任何配置。
 
 ## 快速上手
 
@@ -53,6 +55,9 @@ java -jar build/llama-dashboard.jar    # 首次运行自动生成 config.json �
 ```
 
 打开 `http://127.0.0.1:8090`。控制令牌在工作目录 `control-token.txt`。
+
+没有显卡/模型也想体验?`DEMO_MODE=1 java -jar build/llama-dashboard.jar`
+进演示模式:假快照跑完整面板,改 ctx 到 131072 看预算闸门亮红。
 
 - 配置机制(环境变量 > config.json > 默认值,首次自动探测生成):见 [docs/configuration.md](docs/configuration.md)
 - 启动器模板:[scripts/llama-serve.sh](scripts/llama-serve.sh),复制到 `~/bin/llama-serve.sh`,
@@ -78,7 +83,7 @@ WantedBy=default.target
 ## 验证
 
 ```bash
-bash scripts/test-unit.sh      # 60 条纯函数单测:无 GPU/模型/服务即可跑(CI 同款)
+bash scripts/test-unit.sh      # 64 条纯函数单测:无 GPU/模型/服务即可跑(CI 同款)
 python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线时相关条自动跳过)
 ```
 
@@ -103,7 +108,7 @@ python3 test_api_contract.py   # 38 条 HTTP 契约(需服务在跑;模型离线
 ## Roadmap
 
 - [x] 纯函数单测(KV 公式/parseArgv/差量语义)+ GitHub Actions CI
-- [ ] 无 GPU 演示模式(假快照跑完整面板,可体验预算闸门)
+- [x] 无 GPU 演示模式(假快照跑完整面板,可体验预算闸门)
 - [ ] 多节点大屏聚合(只读轮询各节点 /api/status,网格卡片)
 - [ ] 笔记本轻量模型路由层:本地小模型应答 + 按需唤醒大节点(控制 API 已就位)
 - [ ] 英文文档

@@ -58,6 +58,9 @@ final class Profiles {
     private static volatile String selected = "";
 
     static synchronized List<Profile> all() {
+        if (Demo.ENABLED) {
+            return Demo.PROFILES;
+        }
         long stamp = configStamp();
         if (stamp != cacheStamp) {
             cache = readConfig();
