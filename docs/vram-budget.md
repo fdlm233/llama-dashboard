@@ -1,7 +1,7 @@
 # 显存预算与启动参数改写的工程结论
 
 看板「启动配置」面板(/api/launch、/api/launch/estimate、/api/launch-config)背后的
-公式与常量。改公式必须同步改这里和 test_launch_probe 契约,三者不允许分叉。
+公式与常量。改公式时,代码、本文、契约测试三处一起改。
 
 ## 1. KV 容量公式(llama.cpp)
 
