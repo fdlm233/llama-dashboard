@@ -1,35 +1,37 @@
 # 配置读取机制
 
-解析顺序(每个键独立):**环境变量 > config.json > 内置默认值**。
+English: [configuration.en.md](configuration.en.md)
 
-- config.json 默认在进程工作目录,可用 `LLAMA_DASHBOARD_CONFIG` 指定绝对路径。
-- 首次运行文件不存在时,自动探测常见位置(monitor-config、strata launch json、
-  /usr/bin/tailscale)并生成一份**完整**配置供手改;探不到的键用可移植默认值。
-- 默认值全部 $HOME 相对或走 PATH,代码里不再有节点专属绝对路径。
-- 解析失败/不可写时回退环境变量与默认值,并在 stderr 说明,不静默。
+解析顺序（每个键独立）：环境变量 > config.json > 内置默认值。
 
-## 键表(Config.java DEFAULTS)
+- config.json 默认在进程工作目录，可用 `LLAMA_DASHBOARD_CONFIG` 指定绝对路径。
+- 首次运行文件不存在时，自动探测常见位置（monitor-config、strata launch json、
+  /usr/bin/tailscale）并生成一份完整配置供手改；探不到的键用可移植默认值。
+- 默认值全部 $HOME 相对或走 PATH，代码里不再有节点专属绝对路径。
+- 解析失败/不可写时回退环境变量与默认值，并在 stderr 说明，不静默。
+
+## 键表（Config.java DEFAULTS）
 
 | 键 | 环境变量 | 默认值 |
 |---|---|---|
 | dashboard_port | DASHBOARD_PORT | 8090 |
-| dashboard_bind | DASHBOARD_BIND | 127.0.0.1(逗号分隔可多地址) |
+| dashboard_bind | DASHBOARD_BIND | 127.0.0.1（逗号分隔可多地址） |
 | serve_https_port | SERVE_HTTPS_PORT | 8443 |
-| llama_service | LLAMA_SERVICE | llama-server(systemd --user 单元名,仅 Linux;Windows 直管进程不用此键) |
+| llama_service | LLAMA_SERVICE | llama-server（systemd --user 单元名，仅 Linux；Windows 直管进程不用此键） |
 | monitor_config | MONITOR_CONFIG | ~/.config/llama-dashboard/monitor-config.json |
-| selection_file | LLAMA_SELECTION_FILE | profile-selection.txt(工作目录相对) |
-| control_token_file | CONTROL_TOKEN_FILE | control-token.txt(工作目录相对) |
+| selection_file | LLAMA_SELECTION_FILE | profile-selection.txt（工作目录相对） |
+| control_token_file | CONTROL_TOKEN_FILE | control-token.txt（工作目录相对） |
 | launch_overrides | LAUNCH_OVERRIDES | ~/.config/llama-dashboard/launch-overrides.json |
 | strata_config | STRATA_CONFIG | ~/.local/state/strata/launch/balanced-128k.json |
-| tailscale_cli | TAILSCALE_CLI | tailscale(PATH 查找) |
-| demo_mode | DEMO_MODE | false(=1/true 开无 GPU 演示) |
+| tailscale_cli | TAILSCALE_CLI | tailscale（PATH 查找） |
+| demo_mode | DEMO_MODE | false（=1/true 开无 GPU 演示） |
 
-环境变量优先意味着现有 systemd unit 里的 Environment= 行不用改;
-想让 config.json 成为唯一权威,删掉 unit 里对应行再 daemon-reload 即可。
+环境变量优先意味着现有 systemd unit 里的 Environment= 行不用改；
+想让 config.json 成为唯一权威，删掉 unit 里对应行再 daemon-reload 即可。
 
-## 启动器脚本(scripts/llama-serve.sh)
+## 启动器脚本（scripts/llama-serve.sh）
 
-部署到 ~/bin/llama-serve.sh。路径同样全部可覆盖,默认 $HOME 相对:
+部署到 ~/bin/llama-serve.sh。路径同样全部可覆盖，默认 $HOME 相对：
 
 | 环境变量 | 默认值 |
 |---|---|
@@ -43,24 +45,24 @@
 | STRATA_BIN | ~/.local/bin/strata |
 | STRATA_PROFILE | ~/.local/state/strata/launch/balanced-128k.json |
 | LAUNCH_OVERRIDES | ~/.config/llama-dashboard/launch-overrides.json |
-| LLAMA_SERVE_DRYRUN | 0(=1 打印最终命令不拉起模型) |
+| LLAMA_SERVE_DRYRUN | 0（=1 打印最终命令不拉起模型） |
 
-改配置后验证:`LLAMA_SERVE_DRYRUN=1 bash ~/bin/llama-serve.sh` 看最终命令;
-看板侧 `python3 test_api_contract.py`(需服务在跑)。
+改配置后验证：`LLAMA_SERVE_DRYRUN=1 bash ~/bin/llama-serve.sh` 看最终命令；
+看板侧 `python3 test_api_contract.py`（需服务在跑）。
 
-## 无 GPU 演示模式(demo_mode)
+## 无 GPU 演示模式（demo_mode）
 
-`DEMO_MODE=1 java -jar build/llama-dashboard.jar` 即可在无显卡/无模型机器上跑完整面板:
+`DEMO_MODE=1 java -jar build/llama-dashboard.jar` 即可在无显卡/无模型机器上跑完整面板：
 
-- 内置两个档位 demo-llama / demo-strata,假快照 2s 刷新,历史曲线、启停、档位切换全可用;
-  `/api/status` 带 `demo:true`,页面顶部挂橙色横幅,不允许冒充实测。
-- 预算闸门可体验:demo-llama 为 32 层全注意力、8 KV 头、128 维、q8_0,
-  102400 ctx 时 KV 6800MiB、实测基准 20820MiB(22400 总量);
-  改 131072 差分预估 22724 > 22400-128 亮红,114688 安全。常量由单测锁定。
-- 生效参数与真机同语义:override 改完是 pending,重启(模拟)才进命令行;
-  离线时预估退到绝对四笔账并标明偏保守。
-- 写盘隔离:只落工作目录 `demo-launch-overrides.json` / `demo-strata.json`(含备份),
-  不读不写现网 monitor-config / launch-overrides / Strata 配置;控制面不碰 systemctl 与 Tailscale。
-- 模型代理回假响应(/health、/metrics、/v1/…);`/strata/` 为提示页(引擎控制台不在演示内)。
-- CI 用 `scripts/test-contract-demo.sh` 起演示实例真跑 40 条 HTTP 契约,
-  并在跑完后断言写盘只落临时工作目录(隔离语义的外部证据)。
+- 内置两个档位 demo-llama / demo-strata，模拟快照每 2 秒刷新，历史曲线、启停、档位切换全可用；
+  `/api/status` 带 `demo:true`，页面顶部以橙色横幅说明数据为模拟，不允许冒充实测。
+- 超预算警告可体验：demo-llama 为 32 层全注意力、8 KV 头、128 维、q8_0，
+  102400 ctx 时 KV 6800 MiB、实测基准 20820 MiB（22400 总量）；
+  改 131072 差分预估 22724 > 22400-128 亮红，114688 安全。常量由单测固定。
+- 生效参数与真机同语义：override 改完是 pending，重启（模拟）才进命令行；
+  离线时预估退到绝对四项求和并标明偏保守。
+- 写盘隔离：只落工作目录 `demo-launch-overrides.json` / `demo-strata.json`（含备份），
+  不读不写现网 monitor-config / launch-overrides / Strata 配置；控制接口不碰 systemctl 与 Tailscale。
+- 模型代理回假响应（/health、/metrics、/v1/…）；`/strata/` 为提示页（引擎控制台不在演示内）。
+- CI 用 `scripts/test-contract-demo.sh` 起演示实例真实运行 40 项 HTTP 契约测试，
+  并在跑完后断言写盘只落临时工作目录（隔离语义的外部证据）。

@@ -20,7 +20,7 @@ Phone view of the node over Tailscale Serve (modded 22G 2080 Ti, Strata 256K pro
 ![Phone overview](docs/screenshots/overview.jpg)
 
 Desktop overview, same Strata 256K profile (the 95% VRAM usage reflects the expert
-cache intentionally occupying available VRAM; see `docs/vram-budget.md` §4):
+cache intentionally occupying available VRAM; see `docs/vram-budget.en.md` §4):
 
 ![Desktop overview](docs/screenshots/desktop.png)
 
@@ -57,7 +57,7 @@ address bar stays on the dashboard entry:
   relative asset paths forwarded after stripping the prefix. Clients can access the
   dashboard, model API, and Strata console through a single Tailscale Serve endpoint.
 - Demo mode: `DEMO_MODE=1` runs the full panel on simulated snapshots, including the
-  budget gate and diff rewriting. Writes land only in `demo-*.json`, and a banner
+  over-budget warning and diff rewriting. Writes land only in `demo-*.json`, and a banner
   states that the data is simulated.
 - Security: read endpoints are anonymous; write endpoints require `X-Control-Token`.
   The token is generated on first run, and on POSIX filesystems its permissions are
@@ -79,7 +79,7 @@ java -jar build/llama-dashboard.jar    # first run generates config.json and the
 
 Open `http://127.0.0.1:8090`; the control token is in `control-token.txt` in the
 working directory. No GPU or model: `DEMO_MODE=1 java -jar build/llama-dashboard.jar`;
-set ctx to 131072 to see the budget gate fire.
+set ctx to 131072 to see the over-budget warning fire.
 
 Platform differences: Linux starts and stops the service through `systemd --user`
 and reads process command lines from `/proc`. Windows locates `llama-server.exe`
@@ -91,12 +91,12 @@ Monitoring, the VRAM budget, the proxy and demo mode share the same implementati
 both platforms.
 
 - Config resolution order (env > config.json > defaults, auto-detected on first run):
-  [docs/configuration.md](docs/configuration.md)
+  [docs/configuration.en.md](docs/configuration.en.md)
 - Launcher template [scripts/llama-serve.sh](scripts/llama-serve.sh): copy to
   `~/bin/llama-serve.sh`; every path overridable by env; `LLAMA_SERVE_DRYRUN=1` prints
   the final command without starting the model.
 - VRAM formulas and the measurements behind them, including a real OOM postmortem:
-  [docs/vram-budget.md](docs/vram-budget.md)
+  [docs/vram-budget.en.md](docs/vram-budget.en.md)
 
 systemd --user unit example:
 
@@ -133,7 +133,7 @@ estimate within ±2 MiB of the measured value, noop writes nothing, whitelist re
 CI runs both layers on a GPU-less runner; the contract layer runs against the demo
 instance.
 
-When changing a VRAM formula, change the code, `docs/vram-budget.md` and the contract
+When changing a VRAM formula, change the code, `docs/vram-budget.en.md` and the contract
 tests together.
 
 ## Architecture
@@ -151,10 +151,10 @@ browser (phone or desktop) ── HTTP ──> LlamaDashboard (single jar, zero 
 
 - [x] Pure-function unit tests + HTTP contracts (real run on a GPU-less demo instance) + GitHub Actions CI
 - [x] GPU-less demo mode (full panel on simulated snapshots, including a working VRAM-budget warning)
-- [ ] Sliding-window KV accounting (gemma3 family capacity row overestimates; known gap in docs/vram-budget.md)
+- [ ] Sliding-window KV accounting (gemma3 family capacity row overestimates; known gap in docs/vram-budget.en.md)
 - [ ] Laptop lightweight router layer: local small model answers + wake the big node on demand (control API already in place)
 - [ ] Multi-node wall aggregation (read-only polling of each node's /api/status, grid cards; depends on the router layer, on hold)
-- [ ] English docs (README.en.md in review; docs/ still Chinese)
+- [ ] English docs (README and configuration/VRAM docs bilingual; tutorial still Chinese)
 
 ## Status
 
