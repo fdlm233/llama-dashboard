@@ -8,11 +8,13 @@ Resolution order, applied per key: environment variable, then `config.json`, the
   can point it at an absolute path.
 - On first run, if the file does not exist, the dashboard probes common locations
   (`monitor-config`, the Strata launch json, `/usr/bin/tailscale`) and writes a complete
-  config for manual editing; keys it cannot probe get portable defaults.
-- All defaults are $HOME-relative or resolved via PATH; no node-specific absolute
-  paths remain in the code.
-- If parsing fails or the file is not writable, the dashboard falls back to environment
-  variables and defaults and explains on stderr; it does not fail silently.
+  config for manual editing; keys whose values cannot be detected receive fallback defaults.
+- All path defaults are $HOME-relative or resolved through PATH; no node-specific
+  absolute paths remain in the code.
+- If parsing fails, the dashboard falls back to environment variables and defaults. If
+  the first-run config cannot be written, only persistence fails: the process keeps the
+  generated in-memory values (defaults plus detected locations). Both cases write an
+  explanation to stderr.
 
 ## Key table (Config.java DEFAULTS)
 
@@ -32,7 +34,8 @@ Resolution order, applied per key: environment variable, then `config.json`, the
 
 Environment variables taking precedence means existing `Environment=` lines in a systemd
 unit need no change; to make `config.json` the single authority, delete the corresponding
-lines from the unit and `daemon-reload`.
+lines from the unit, run `systemctl --user daemon-reload`, then restart the dashboard
+service.
 
 ## Launcher script (scripts/llama-serve.sh)
 
@@ -62,23 +65,26 @@ service to be running).
 `DEMO_MODE=1 java -jar build/llama-dashboard.jar` runs the full panel on a machine
 without a GPU or a model:
 
-- Two built-in profiles, demo-llama and demo-strata. Simulated snapshots refresh every
-  2 seconds; history curves, start/stop and profile switching all work. `/api/status`
-  carries `demo:true` and the page shows an orange banner stating the data is simulated;
-  simulated data is never presented as measured.
-- The over-budget warning can be exercised: demo-llama has 32 full-attention layers,
-  8 KV heads, 128 dims, q8_0. At ctx 102400 the KV is 6800 MiB and the measured baseline
-  20820 MiB (of 22400 MiB total). Changing ctx to 131072 gives a delta estimate of
-  22724 > 22400-128 and the panel turns red; 114688 stays safe. These constants are fixed by unit tests.
+- The demo provides two built-in profiles: `demo-llama` and `demo-strata`. Simulated
+  snapshots refresh every 2 seconds; history curves, start/stop and profile switching all
+  work. `/api/status` carries `demo:true` and the page shows an orange banner stating the
+  data is simulated; simulated data is never presented as measured.
+- To trigger the over-budget warning: `demo-llama` uses 32 full-attention layers, 8 KV
+  heads, a head dimension of 128, and `q8_0` KV quantization. At `ctx=102400`, the
+  simulated KV cache uses 6800 MiB, and the simulated baseline is 20820 MiB out of
+  22400 MiB. Setting `ctx=131072` produces an estimated total of 22724 MiB, above the
+  warning threshold of 22272 MiB (`22400 - 128`), so the panel turns red. At `ctx=114688`,
+  the estimate is 21636 MiB and remains below the threshold. Unit tests verify these
+  calculations.
 - Effective parameters follow the same semantics as a real node: an override stays
   pending until a (simulated) restart merges it into the command line; while the server
-  is stopped the estimate falls back to the four-term sum and labels itself conservative.
+  is stopped the estimate falls back to the four-term sum and is labeled conservative.
 - Write isolation: writes land only in `demo-launch-overrides.json` / `demo-strata.json`
   in the working directory (backups included). The live monitor-config, launch-overrides
-  and Strata config are neither read nor written; the control path touches neither
-  systemctl nor Tailscale.
+  and Strata config are neither read nor written; the control path does not invoke
+  systemctl or Tailscale.
 - The model proxy returns fake responses (/health, /metrics, /v1/...); `/strata/` serves
   a notice page (the engine console is not part of the demo).
-- CI starts a demo instance via `scripts/test-contract-demo.sh` and runs the 40 HTTP
-  contract tests for real, then asserts that writes landed only in the temporary working
-  directory (external evidence of the isolation semantics).
+- CI starts a demo instance via `scripts/test-contract-demo.sh`, runs the 40 HTTP
+  contract tests against it, and afterwards verifies that all writes are confined to the
+  temporary working directory.

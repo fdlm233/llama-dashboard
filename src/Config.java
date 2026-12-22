@@ -84,7 +84,7 @@ final class Config {
             Files.writeString(FILE, out.append("\n}\n").toString(), StandardCharsets.UTF_8);
             System.out.println("首次运行，已生成配置: " + FILE.toAbsolutePath());
         } catch (Exception error) {
-            System.err.println("config.json 不可写，使用环境变量/默认值: " + error.getMessage());
+            System.err.println("config.json 不可写，本次运行使用内存生成配置（未落盘）: " + error.getMessage());
         }
         return new LinkedHashMap<>(generated);
     }
