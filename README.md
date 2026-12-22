@@ -13,6 +13,8 @@ LlamaDashboard 是跑在推理节点本机的监控与启动配置控制面,服�
 Windows node: live monitoring, profile switching, VRAM-budgeted launch-config edits
 with diff-only writes and backups.*
 
+English version: [README.en.md](README.en.md)
+
 ## 截图
 
 手机经 Tailscale Serve 访问节点(改 22G 2080 Ti,Strata 256K 档):
@@ -125,7 +127,7 @@ CI 在无 GPU 的 runner 上跑这两层,契约层对着演示实例跑。
 - [ ] 滑窗注意力 KV 口径(gemma3 族容量行高估,见 docs/vram-budget.md 已知缺口)
 - [ ] 笔记本轻量模型路由层:本地小模型应答 + 按需唤醒大节点(控制 API 已就位)
 - [ ] 多节点大屏聚合(只读轮询各节点 /api/status,网格卡片;依赖路由层,挂起中)
-- [ ] 英文文档
+- [ ] 英文文档(README.en.md 待校对,docs/ 仍中文)
 
 ## 状态
 
